@@ -75,9 +75,8 @@ public final class FirstWinterClientGameTest implements FabricClientGameTest {
 	private static final int DUSK_TICKS = 400;
 	/** Real ticks after a jump for the simulation (once a second) and the bodies (every 20 ticks) to catch up. */
 	private static final int STEP_TICKS = 40;
-	/** GLFW key codes: T opens chat (the default binding), Escape closes it. */
-	private static final int KEY_CHAT = 84;
-	private static final int KEY_ESCAPE = 256;
+	/** Real ticks after a jump before looking for the ending: the simulation steps once a second. */
+	private static final int SHOT_TICKS = 30;
 	/** World minutes per in-game day at the normal day length. */
 	private static final int MINUTES_PER_DAY = 20;
 
@@ -114,25 +113,16 @@ public final class FirstWinterClientGameTest implements FabricClientGameTest {
 			context.waitTicks(STEP_TICKS);
 
 			int endedDay = -1;
+			boolean shot = false;
 			for (int day = FOUNDING_DAY; day < SPRING_DAY + AFTER_DAYS; day++) {
 				long base = (long) day * GameTime.TICKS_PER_DAY;
-				jump(server, base + 12_600);
-				context.waitTicks(DUSK_TICKS);
-				jump(server, base + 18_500);
-				context.waitTicks(STEP_TICKS);
-				jump(server, base + GameTime.TICKS_PER_DAY + 1_500);
-				context.waitTicks(STEP_TICKS);
+				shot |= jump(context, server, sid, base + 12_600, DUSK_TICKS, survive, shot);
+				shot |= jump(context, server, sid, base + 18_500, STEP_TICKS, survive, shot);
+				shot |= jump(context, server, sid, base + GameTime.TICKS_PER_DAY + 1_500, STEP_TICKS, survive, shot);
 				final int d = day + 1;
 				String line = server.computeOnServer(s -> dayLine(sid, d));
 				RiseOfEmpires.LOGGER.info("[FirstWinter] {} day {}: {}", label, d, line);
-				if (endedDay < 0 && line.contains("act " + (survive ? ActOutcome.SURVIVED : ActOutcome.LOST))) {
-					endedDay = d;
-					// The ending came earlier in the day's jumps and chat fades; the open chat screen shows it all.
-					context.getInput().pressKey(KEY_CHAT);
-					context.waitTicks(5);
-					context.takeScreenshot("m1-21-first-winter-" + label);
-					context.getInput().pressKey(KEY_ESCAPE);
-				}
+				if (endedDay < 0 && line.contains("act " + (survive ? ActOutcome.SURVIVED : ActOutcome.LOST))) endedDay = d;
 				if (endedDay < 0 && line.contains("act " + (survive ? ActOutcome.LOST : ActOutcome.SURVIVED)))
 					throw new AssertionError(label + ": the wrong ending on day " + d + ": " + line + "\nchat: " + CHAT);
 				if (endedDay > 0 && d >= endedDay + AFTER_DAYS) break;
@@ -159,10 +149,23 @@ public final class FirstWinterClientGameTest implements FabricClientGameTest {
 		}
 	}
 
-	private static void jump(TestServerContext server, long time) {
+	/**
+	 * Moves the clock, then waits. The first time the ending has come, takes the screenshot at once:
+	 * chat fades after ten seconds. Returns true if it took the screenshot.
+	 */
+	private static boolean jump(ClientGameTestContext context, TestServerContext server, long sid, long time, int wait,
+			boolean survive, boolean shot) {
 		server.runCommand("time set " + time);
 		// The player defends the camp; raids are RaidGameTest's business, not this test's.
 		server.runCommand("kill @e[type=riseofempires:raider]");
+		context.waitTicks(SHOT_TICKS);
+		boolean took = false;
+		if (!shot && server.computeOnServer(s -> RoeServer.get().orElseThrow().state().actOne(sid)) != ActOutcome.UNDECIDED) {
+			context.takeScreenshot("m1-21-first-winter-" + (survive ? "survived" : "lost"));
+			took = true;
+		}
+		context.waitTicks(Math.max(0, wait - SHOT_TICKS));
+		return took;
 	}
 
 	// ---- setup, on the server thread
