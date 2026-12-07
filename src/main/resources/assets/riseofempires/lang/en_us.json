@@ -41,7 +41,7 @@
 	"story.why.alive": "- %s of %s survivors saw the spring.",
 	"story.why.died": "- %s died on day %s (#%s).",
 	"story.why.left": "- %s left on day %s (#%s).",
-	"story.why.missed": "- Meals were missed %s times.",
+	"story.why.missed": "- Hungry meals: %s.",
 	"story.why.more": "Type /roe why %s to see everything that led here.",
 	"story.why.stolen": "- Raiders carried off food on day %s (#%s).",
 	"story.why.warned": "- On day %s you were told winter needed %s meals; the store held %s (#%s).",

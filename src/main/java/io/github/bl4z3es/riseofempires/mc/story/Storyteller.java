@@ -95,7 +95,6 @@ public final class Storyteller implements RoeServer.Module {
 		boolean survived = effect(ended, "outcome").orElse("").equals("SURVIVED");
 		tell(roe, st, Component.translatable(survived ? "story.act_one_survived" : "story.act_one_lost", st.name())
 				.withStyle(survived ? ChatFormatting.GREEN : ChatFormatting.DARK_RED, ChatFormatting.BOLD));
-		int missed = 0;
 		for (Event e : ActOne.explain(s, st.id())) {
 			switch (e.type()) {
 				case EventTypes.CHARACTER_DIED -> tell(roe, st, Component.translatable("story.why.died", nameOf(s, e), Calendar.day(e.time()) + 1, e.id()));
@@ -105,10 +104,10 @@ public final class Storyteller implements RoeServer.Module {
 						Calendar.day(e.time()) + 1,
 						Integer.parseInt(effect(e, "food_needed").orElse("0")) / Balance.QUARTERS_PER_MEAL,
 						Integer.parseInt(effect(e, "food_stored").orElse("0")) / Balance.QUARTERS_PER_MEAL, e.id()));
-				case EventTypes.MEAL_MISSED -> missed++;
 				default -> { }
 			}
 		}
+		int missed = ActOne.mealsMissed(s, st.id());
 		if (missed > 0) tell(roe, st, Component.translatable("story.why.missed", missed));
 		if (survived) tell(roe, st, Component.translatable("story.why.alive", s.residents(st.id()).size(), st.population().size()));
 		tell(roe, st, Component.translatable("story.why.more", ended.id()).withStyle(ChatFormatting.GRAY));

@@ -107,6 +107,14 @@ public final class ActOne {
 		return out;
 	}
 
+	/** Meals the camp went hungry for: every meal slot in which someone there missed a meal. */
+	public static int mealsMissed(SimState s, long settlementId) {
+		Ref camp = Ref.settlement(settlementId);
+		return (int) s.ledger().all().stream()
+				.filter(e -> e.type().equals(EventTypes.MEAL_MISSED) && e.actors().contains(camp))
+				.count();
+	}
+
 	private static Optional<Long> factId(SimState s, String key) {
 		return s.fact(key).map(Long::parseLong);
 	}
