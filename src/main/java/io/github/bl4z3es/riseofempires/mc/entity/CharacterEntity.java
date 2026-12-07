@@ -6,6 +6,7 @@ import io.github.bl4z3es.riseofempires.core.model.Condition;
 import io.github.bl4z3es.riseofempires.core.model.Settlement;
 import io.github.bl4z3es.riseofempires.core.sim.GameTime;
 import io.github.bl4z3es.riseofempires.mc.RoeServer;
+import io.github.bl4z3es.riseofempires.mc.world.WorldBlocks;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -79,8 +80,11 @@ public class CharacterEntity extends PathfinderMob {
 	private static final int REPATH_COOLDOWN = 10;
 	/** Farthest a single path request reaches; longer walks go in legs. */
 	private static final double LEG_BLOCKS = 24.0;
-	/** A departed person walks this far from the camp, until out of every player's range. */
-	private static final double LEAVE_WALK_BLOCKS = 80.0;
+	/**
+	 * A departed person walks at least this far from the camp: past the sight limit, so open ground cannot
+	 * keep them in view where the walk ends. While someone still watches, they keep walking on.
+	 */
+	private static final double LEAVE_WALK_BLOCKS = Balance.SIGHT_LIMIT_BLOCKS + LEG_BLOCKS;
 	private static final int BED_SEARCH_INTERVAL = 100;
 
 	private long characterId;
@@ -428,7 +432,9 @@ public class CharacterEntity extends PathfinderMob {
 		if (isSleeping()) stopSleeping();
 		job = null;
 		bed = null;
-		if (tickCount % CHECK_INTERVAL == 0 && level.getNearestPlayer(this, Balance.EMBODIED_RADIUS_BLOCKS) == null) {
+		// Gone only where nobody can see it go (law L1): no player near, and none with a clear line to it.
+		if (tickCount % CHECK_INTERVAL == 0 && !WorldBlocks.playerNear(level, blockPosition())
+				&& !CharacterBodies.seen(level, blockPosition())) {
 			discard();
 			return;
 		}
@@ -436,7 +442,8 @@ public class CharacterEntity extends PathfinderMob {
 		Vec3 away = position().subtract(Vec3.atCenterOf(from));
 		if (away.horizontalDistanceSqr() < 1.0) away = new Vec3(Math.cos(characterId), 0, Math.sin(characterId));
 		Vec3 dir = new Vec3(away.x, 0, away.z).normalize();
-		walkTo(BlockPos.containing(Vec3.atCenterOf(from).add(dir.scale(LEAVE_WALK_BLOCKS))), 2.0);
+		double walk = Math.max(LEAVE_WALK_BLOCKS, Math.sqrt(away.horizontalDistanceSqr()) + LEG_BLOCKS);
+		walkTo(BlockPos.containing(Vec3.atCenterOf(from).add(dir.scale(walk))), 2.0);
 	}
 
 	// ---- sleeping

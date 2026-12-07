@@ -92,6 +92,9 @@ public final class HungerClientGameTest implements FabricClientGameTest {
 			server.runCommand("gamemode creative @a");
 			// Day 1 morning, spring: far from the raid season and from winter.
 			server.runCommand("time set " + (GameTime.TICKS_PER_DAY + 2_000));
+			// Let the simulation catch its meal and night cursors up to the new time before anyone joins:
+			// otherwise the newcomers would be charged for meals served before they arrived.
+			context.waitTicks(60);
 
 			long[] ids = server.computeOnServer(s -> setUp(world));
 			long sid = ids[0];
@@ -106,7 +109,11 @@ public final class HungerClientGameTest implements FabricClientGameTest {
 
 			// 2. Hours pass with nothing to eat and nowhere to sleep. Record each body's speed per condition.
 			Map<Long, Map<Condition, Double>> speeds = new LinkedHashMap<>();
+			Map<Long, Condition> previous = new LinkedHashMap<>();
 			for (long id : people) speeds.put(id, new EnumMap<>(Condition.class));
+			// The first look, before any hour passes: everyone is still well.
+			Map<Long, String> first = server.computeOnServer(s -> snapshot(s.overworld(), sid, people));
+			for (long id : people) previous.put(id, Condition.valueOf(first.get(id).split(";", -1)[0]));
 			boolean illWatched = false;
 			boolean weakShot = false;
 			int illPlacedBefore = -1, illPlacedAfter = -1;
@@ -117,8 +124,12 @@ public final class HungerClientGameTest implements FabricClientGameTest {
 				for (long id : people) {
 					String[] f = now.get(id).split(";", -1);
 					Condition c = Condition.valueOf(f[0]);
-					if (!f[1].isEmpty() && DECLINE.contains(c)) speeds.get(id).putIfAbsent(c, Double.parseDouble(f[1]));
+					// A body takes up to a second to show a new condition, so a speed counts only once the
+					// condition has held since the previous hour's look.
+					if (!f[1].isEmpty() && DECLINE.contains(c) && c == previous.get(id)) speeds.get(id).putIfAbsent(c, Double.parseDouble(f[1]));
+					previous.put(id, c);
 				}
+				RiseOfEmpires.LOGGER.info("[Hunger] hour {} time of day {}: {}", hour, server.computeOnServer(s -> GameTime.timeOfDay(RoeServer.get().orElseThrow().now())), now);
 				Condition builderNow = Condition.valueOf(now.get(builder).split(";", -1)[0]);
 				if (!weakShot && builderNow == Condition.WEAK) {
 					weakShot = true;
