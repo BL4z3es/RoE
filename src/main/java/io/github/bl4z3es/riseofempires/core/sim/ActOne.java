@@ -72,6 +72,8 @@ public final class ActOne {
 					if (gone.isPresent()) { d.cause(gone.get().id()); any = true; }
 				}
 				if (!any) d.cause(st.foundedEventId());
+				// A camp that was warned is told so when it falls, as one that survives is (law L2).
+				factId(s, "winter_warned." + sid).ifPresent(d::cause);
 				Event e = s.ledger().append(d);
 				s.putActOne(sid, ActOutcome.LOST, e);
 				out.add(e);

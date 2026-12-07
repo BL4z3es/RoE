@@ -115,4 +115,23 @@ class ActOneTest {
 		assertEquals(3, ActOne.mealsMissed(s, sid));
 		assertEquals(1, ActOne.mealsMissed(s, other));
 	}
+
+	@Test
+	void aLostCampIsRemindedOfTheWarningItWasGiven() {
+		// A camp warned in autumn that starves in winter must be told it was warned (law L2), as a camp
+		// that survives is: the warning is a cause of the ending, so the ending's explanation names it.
+		SimState s = new SimState(1);
+		Seasons.update(s, 0);
+		long sid = Fixtures.camp(s, 0, 2);
+		List<Long> ids = s.settlement(sid).orElseThrow().population();
+		tick(s, Fixtures.day(13));
+		Event warning = s.ledger().latestOfType(EventTypes.WINTER_WARNING).orElseThrow();
+		Fixtures.kill(s, ids.get(0), Fixtures.day(19));
+		Fixtures.kill(s, ids.get(1), Fixtures.day(20));
+		tick(s, Fixtures.day(20));
+		assertEquals(ActOutcome.LOST, s.actOne(sid));
+		Event end = s.ledger().latestOfType(EventTypes.ACT_ONE_ENDED).orElseThrow();
+		assertTrue(end.causes().contains(warning.id()), "the lost ending does not cite the warning");
+		assertTrue(ActOne.explain(s, sid).stream().anyMatch(e -> e.id() == warning.id()));
+	}
 }

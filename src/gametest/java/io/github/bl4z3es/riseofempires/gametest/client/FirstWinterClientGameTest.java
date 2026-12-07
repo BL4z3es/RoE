@@ -291,8 +291,8 @@ public final class FirstWinterClientGameTest implements FabricClientGameTest {
 			faults.add("the camp was lost before winter, on day " + (Calendar.day(end.time()) + 1) + ": the store did not last until winter");
 		if (end != null && survive && end.time() < Calendar.seasonStart(winter + 1))
 			faults.add("the survived ending came before spring");
-		if (survive && warning != null && chat.stream().noneMatch(l -> l.contains("(#" + warning.id() + ")")))
-			faults.add("the survived ending does not cite the warning it was given (#" + warning.id() + ")");
+		if (warning != null && chat.stream().noneMatch(l -> l.contains("you were told winter needed") && l.contains("(#" + warning.id() + ")")))
+			faults.add("the ending does not remind the player of the warning they were given (#" + warning.id() + ")");
 
 		if (!survive) {
 			// Every person's ending is named in chat with its id, and asking why reaches the founding.
