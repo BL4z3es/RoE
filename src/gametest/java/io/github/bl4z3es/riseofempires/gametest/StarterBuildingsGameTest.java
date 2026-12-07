@@ -27,7 +27,8 @@ public final class StarterBuildingsGameTest {
 	@GameTest(maxTicks = 30_000, padding = 40, manualOnly = true)
 	public void buildersBuildTheStable(GameTestHelper helper) { build(helper, Blueprint.STABLE); }
 
-	@GameTest(maxTicks = 30_000, padding = 40, manualOnly = true)
+	// About 31,000 ticks since M1-24 (it was about 50,000), so 30,000 could never pass.
+	@GameTest(maxTicks = 40_000, padding = 40, manualOnly = true)
 	public void buildersBuildTheBunkhouse(GameTestHelper helper) { build(helper, Blueprint.BUNKHOUSE); }
 
 	private static void build(GameTestHelper helper, String blueprintId) {
