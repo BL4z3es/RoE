@@ -56,10 +56,17 @@ public final class Storyteller implements RoeServer.Module {
 
 	private void announce(RoeServer roe, Event e) {
 		SimState s = roe.state();
+		String why = " (/roe why " + e.id() + ")";
+		// A season changes for the whole world, so it names no settlement: every camp hears of winter.
+		if (e.type().equals(EventTypes.SEASON_CHANGED)) {
+			if (Calendar.season(e.time()) == io.github.bl4z3es.riseofempires.core.sim.Season.WINTER) {
+				for (Settlement each : List.copyOf(s.settlements())) speak(roe, each, "story.winter_came", why);
+			}
+			return;
+		}
 		Optional<Settlement> st = settlementOf(s, e);
 		if (st.isEmpty()) return;
 		Settlement settlement = st.get();
-		String why = " (/roe why " + e.id() + ")";
 		switch (e.type()) {
 			case EventTypes.RAID_SIGHTED -> {
 				Raid raid = raidOf(s, e).orElse(null);
@@ -80,11 +87,6 @@ public final class Storyteller implements RoeServer.Module {
 			}
 			case EventTypes.CHARACTER_DIED -> tell(roe, settlement, Component.translatable("story.died", nameOf(s, e)).append(why).withStyle(ChatFormatting.RED));
 			case EventTypes.CHARACTER_LEFT -> tell(roe, settlement, Component.translatable("story.left", nameOf(s, e)).append(why).withStyle(ChatFormatting.GOLD));
-			case EventTypes.SEASON_CHANGED -> {
-				if (Calendar.season(e.time()) == io.github.bl4z3es.riseofempires.core.sim.Season.WINTER) {
-					speak(roe, settlement, "story.winter_came", why);
-				}
-			}
 			case EventTypes.ACT_ONE_ENDED -> actOneEnded(roe, settlement, e);
 			default -> { }
 		}
