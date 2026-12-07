@@ -115,11 +115,11 @@ public final class HungerClientGameTest implements FabricClientGameTest {
 				context.waitTicks(TICKS_BETWEEN_HOURS);
 				Map<Long, String> now = server.computeOnServer(s -> snapshot(s.overworld(), sid, people));
 				for (long id : people) {
-					String[] f = now.get(id).split(";");
+					String[] f = now.get(id).split(";", -1);
 					Condition c = Condition.valueOf(f[0]);
 					if (!f[1].isEmpty() && DECLINE.contains(c)) speeds.get(id).putIfAbsent(c, Double.parseDouble(f[1]));
 				}
-				Condition builderNow = Condition.valueOf(now.get(builder).split(";")[0]);
+				Condition builderNow = Condition.valueOf(now.get(builder).split(";", -1)[0]);
 				if (!weakShot && builderNow == Condition.WEAK) {
 					weakShot = true;
 					context.takeScreenshot("m1-15-hunger-2-weak");
@@ -135,11 +135,11 @@ public final class HungerClientGameTest implements FabricClientGameTest {
 					illPlacedBefore = placed(server, sid);
 					context.waitTicks(ILL_WATCH_TICKS);
 					illPlacedAfter = placed(server, sid);
-					Condition stillIll = Condition.valueOf(server.computeOnServer(s -> snapshot(s.overworld(), sid, people)).get(builder).split(";")[0]);
+					Condition stillIll = Condition.valueOf(server.computeOnServer(s -> snapshot(s.overworld(), sid, people)).get(builder).split(";", -1)[0]);
 					if (stillIll != Condition.ILL) throw new AssertionError("the builder's condition changed during the ill watch: " + stillIll);
 					context.takeScreenshot("m1-15-hunger-3-ill");
 				}
-				boolean allGone = now.values().stream().allMatch(v -> Condition.valueOf(v.split(";")[0]).isGone());
+				boolean allGone = now.values().stream().allMatch(v -> Condition.valueOf(v.split(";", -1)[0]).isGone());
 				if (allGone) break;
 			}
 			context.takeScreenshot("m1-15-hunger-4-gone");
