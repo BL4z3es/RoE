@@ -29,6 +29,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -124,8 +125,11 @@ public final class FirstWinterClientGameTest implements FabricClientGameTest {
 				RiseOfEmpires.LOGGER.info("[FirstWinter] {} day {}: {}", label, d, line);
 				if (endedDay < 0 && line.contains("act " + (survive ? ActOutcome.SURVIVED : ActOutcome.LOST))) {
 					endedDay = d;
-					context.waitTicks(20);
+					// The ending came earlier in the day's jumps and chat fades; the open chat screen shows it all.
+					context.runOnClient(client -> client.setScreen(new ChatScreen("", false)));
+					context.waitTicks(5);
 					context.takeScreenshot("m1-21-first-winter-" + label);
+					context.runOnClient(client -> client.setScreen(null));
 				}
 				if (endedDay < 0 && line.contains("act " + (survive ? ActOutcome.LOST : ActOutcome.SURVIVED)))
 					throw new AssertionError(label + ": the wrong ending on day " + d + ": " + line + "\nchat: " + CHAT);
