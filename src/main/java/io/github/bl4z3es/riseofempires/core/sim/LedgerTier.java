@@ -147,11 +147,17 @@ public final class LedgerTier {
 			facts.put(gatherKey, Double.toString(gatherCredit));
 			facts.put(nextKey, Long.toString(next));
 
-			// e. Builders place blocks of the oldest unfinished site.
+			// e. Builders place blocks of the oldest unfinished site. Embodied builders hold a lock on the
+			// one active site, so only one of them works at a time (BuilderJob). The Ledger tier matches
+			// that (rule E3): the fittest builder does the work, the others add nothing.
 			String buildKey = "credit.build." + sid;
 			double buildCredit = credit(s, buildKey);
 			double buildRate = GameTime.TICKS_PER_HOUR / WorkRates.builderTicksPerBlock(blocksToStore);
-			for (Character c : builders) buildCredit += output(c.condition()) * buildRate;
+			Character siteBuilder = null;
+			for (Character c : builders) {
+				if (siteBuilder == null || output(c.condition()) > output(siteBuilder.condition())) siteBuilder = c;
+			}
+			if (siteBuilder != null) buildCredit += output(siteBuilder.condition()) * buildRate;
 			BuildSite site = null;
 			for (BuildSite b : s.buildSites()) {
 				if (b.settlementId() == sid && !b.complete()) { site = b; break; }
@@ -173,7 +179,7 @@ public final class LedgerTier {
 					changedSite = site;
 					blocksBuilt++;
 					buildCredit -= 1;
-					for (Character b : builders) workers.add(Ref.character(b.id()));
+					workers.add(Ref.character(siteBuilder.id()));
 				}
 				if (site.complete()) buildCredit = Math.min(buildCredit, 1);
 			}
