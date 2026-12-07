@@ -156,7 +156,14 @@ public final class HungerClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("m1-15-hunger-4-gone");
 
 			// 4. Every body that left must have walked out of sight; every body that died must have died.
-			server.waitFor(s -> ENDINGS.size() >= people.size(), LEAVE_WALK_TICKS);
+			for (int waited = 0; ENDINGS.size() < people.size() && waited < LEAVE_WALK_TICKS; waited += 100) {
+				context.waitTicks(100);
+				String where = server.computeOnServer(s -> walking(s.overworld()));
+				RiseOfEmpires.LOGGER.info("[Hunger] after {} ticks, still in the world: {}", waited + 100, where);
+			}
+			if (ENDINGS.size() < people.size())
+				throw new AssertionError("a body is still in the world " + LEAVE_WALK_TICKS + " ticks after everyone was gone: "
+						+ server.computeOnServer(s -> walking(s.overworld())));
 			context.takeScreenshot("m1-15-hunger-5-after");
 
 			String report = server.computeOnServer(s -> check(sid, people));
@@ -249,6 +256,20 @@ public final class HungerClientGameTest implements FabricClientGameTest {
 			if (why != Entity.RemovalReason.KILLED && seen)
 				VIOLATIONS.add("person " + id + " (" + c + ") removed as " + why + " in sight, " + String.format("%.0f", nearest) + " blocks from the player");
 		}
+	}
+
+	/** Where each body not yet gone is, how far from the nearest player, and whether it can be seen. */
+	private static String walking(ServerLevel level) {
+		StringBuilder out = new StringBuilder();
+		for (Map.Entry<Long, CharacterEntity> e : WATCHED.entrySet()) {
+			if (ENDINGS.containsKey(e.getKey())) continue;
+			CharacterEntity b = e.getValue();
+			double nearest = level.players().stream().mapToDouble(p -> p.position().distanceTo(b.position())).min().orElse(-1);
+			out.append(String.format("%d at %s, %.0f blocks from the player, %s, ticking %s, navigating %s; ", e.getKey(),
+					b.blockPosition().toShortString(), nearest, CharacterBodies.seen(level, b.blockPosition()) ? "seen" : "unseen",
+					level.isPositionEntityTicking(b.blockPosition()), !b.getNavigation().isDone()));
+		}
+		return out.toString();
 	}
 
 	/** Each person's condition and body speed, as "CONDITION;speed" (speed empty without a living body). */
