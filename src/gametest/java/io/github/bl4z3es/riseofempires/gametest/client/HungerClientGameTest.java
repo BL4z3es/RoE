@@ -68,6 +68,8 @@ public final class HungerClientGameTest implements FabricClientGameTest {
 	/** Bodies watched each server tick, by character id. Filled on the server thread. */
 	private static final Map<Long, CharacterEntity> WATCHED = new ConcurrentHashMap<>();
 	private static final Map<Long, Vec3> LAST_POS = new ConcurrentHashMap<>();
+	/** Whether any player's client held each watched body on its last tick in the world. */
+	private static final Map<Long, Boolean> LAST_TRACKED = new ConcurrentHashMap<>();
 	/** How each watched body left the world: removal reason, whether a player could see the spot, nearest player. */
 	private static final Map<Long, String> ENDINGS = new ConcurrentHashMap<>();
 	private static final List<String> VIOLATIONS = java.util.Collections.synchronizedList(new ArrayList<>());
@@ -77,6 +79,7 @@ public final class HungerClientGameTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		WATCHED.clear();
 		LAST_POS.clear();
+		LAST_TRACKED.clear();
 		ENDINGS.clear();
 		VIOLATIONS.clear();
 		if (!listening) {
@@ -244,11 +247,13 @@ public final class HungerClientGameTest implements FabricClientGameTest {
 			if (ENDINGS.containsKey(id)) continue;
 			if (!body.isRemoved()) {
 				LAST_POS.put(id, body.position());
+				LAST_TRACKED.put(id, level.getChunkSource().chunkMap.isTrackedByAnyPlayer(body));
 				continue;
 			}
 			Vec3 at = LAST_POS.getOrDefault(id, body.position());
 			Entity.RemovalReason why = body.getRemovalReason();
-			boolean seen = CharacterBodies.seen(level, BlockPos.containing(at));
+			// In view means a clear line from a player within the sight limit, to a body their client holds.
+			boolean seen = CharacterBodies.seen(level, BlockPos.containing(at)) && LAST_TRACKED.getOrDefault(id, true);
 			double nearest = level.players().stream().mapToDouble(p -> p.position().distanceTo(at)).min().orElse(Double.MAX_VALUE);
 			ENDINGS.put(id, why + (seen ? " seen" : " unseen") + String.format(" %.0f blocks from the player", nearest));
 			Condition c = RoeServer.get().flatMap(r -> r.state().character(id)).map(Character::condition).orElse(null);

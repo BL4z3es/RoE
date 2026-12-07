@@ -432,9 +432,7 @@ public class CharacterEntity extends PathfinderMob {
 		if (isSleeping()) stopSleeping();
 		job = null;
 		bed = null;
-		// Gone only where nobody can see it go (law L1): no player near, and none with a clear line to it.
-		if (tickCount % CHECK_INTERVAL == 0 && !WorldBlocks.playerNear(level, blockPosition())
-				&& !CharacterBodies.seen(level, blockPosition())) {
+		if (tickCount % CHECK_INTERVAL == 0 && outOfSight(level)) {
 			discard();
 			return;
 		}
@@ -444,6 +442,16 @@ public class CharacterEntity extends PathfinderMob {
 		Vec3 dir = new Vec3(away.x, 0, away.z).normalize();
 		double walk = Math.max(LEAVE_WALK_BLOCKS, Math.sqrt(away.horizontalDistanceSqr()) + LEG_BLOCKS);
 		walkTo(BlockPos.containing(Vec3.atCenterOf(from).add(dir.scale(walk))), 2.0);
+	}
+
+	/**
+	 * True when a departing body can go without anyone seeing it go (law L1): no player near, and either
+	 * none has a clear line to it or no player's client has it at all. The second matters at the edge of
+	 * the loaded world, where the body stops being ticked and could otherwise stand frozen forever.
+	 */
+	public boolean outOfSight(ServerLevel level) {
+		if (WorldBlocks.playerNear(level, blockPosition())) return false;
+		return !CharacterBodies.seen(level, blockPosition()) || !level.getChunkSource().chunkMap.isTrackedByAnyPlayer(this);
 	}
 
 	// ---- sleeping
