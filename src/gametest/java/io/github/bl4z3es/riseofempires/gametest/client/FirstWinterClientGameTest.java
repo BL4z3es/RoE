@@ -29,7 +29,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -76,6 +75,9 @@ public final class FirstWinterClientGameTest implements FabricClientGameTest {
 	private static final int DUSK_TICKS = 400;
 	/** Real ticks after a jump for the simulation (once a second) and the bodies (every 20 ticks) to catch up. */
 	private static final int STEP_TICKS = 40;
+	/** GLFW key codes: T opens chat (the default binding), Escape closes it. */
+	private static final int KEY_CHAT = 84;
+	private static final int KEY_ESCAPE = 256;
 	/** World minutes per in-game day at the normal day length. */
 	private static final int MINUTES_PER_DAY = 20;
 
@@ -126,10 +128,10 @@ public final class FirstWinterClientGameTest implements FabricClientGameTest {
 				if (endedDay < 0 && line.contains("act " + (survive ? ActOutcome.SURVIVED : ActOutcome.LOST))) {
 					endedDay = d;
 					// The ending came earlier in the day's jumps and chat fades; the open chat screen shows it all.
-					context.runOnClient(client -> client.setScreen(new ChatScreen("", false)));
+					context.getInput().pressKey(KEY_CHAT);
 					context.waitTicks(5);
 					context.takeScreenshot("m1-21-first-winter-" + label);
-					context.runOnClient(client -> client.setScreen(null));
+					context.getInput().pressKey(KEY_ESCAPE);
 				}
 				if (endedDay < 0 && line.contains("act " + (survive ? ActOutcome.LOST : ActOutcome.SURVIVED)))
 					throw new AssertionError(label + ": the wrong ending on day " + d + ": " + line + "\nchat: " + CHAT);
