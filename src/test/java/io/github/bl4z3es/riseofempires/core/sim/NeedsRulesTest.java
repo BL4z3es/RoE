@@ -165,6 +165,23 @@ class NeedsRulesTest {
 		assertEquals(size, s.ledger().size());
 	}
 
+	@Test
+	void anEndingTippedByARoughNightStillNamesTheMissedMeals() {
+		// Seven missed meals, then a night in the open: the night tips them over, but they starved too,
+		// and asking why must say so (law L2), not only "because they slept rough".
+		SimState s = world(1, 1, Map.of());
+		NeedsRules.eatMeals(s, 1000, FOOD);
+		NeedsRules.eatMeals(s, NeedsRules.mealSlotTime(6), FOOD);
+		assertEquals(7, needs(s, 1).missedMeals());
+		List<Event> night = NeedsRules.judgeNights(s, NeedsRules.nightTime(3), Set.of());
+		Event ending = night.get(night.size() - 1);
+		assertTrue(ending.type().equals(EventTypes.CHARACTER_DIED) || ending.type().equals(EventTypes.CHARACTER_LEFT), ending.type());
+		Set<String> causeTypes = new HashSet<>();
+		for (long c : ending.causes()) causeTypes.add(s.ledger().get(c).orElseThrow().type());
+		assertTrue(causeTypes.contains(EventTypes.SLEPT_ROUGH), "the night that tipped them over: " + causeTypes);
+		assertTrue(causeTypes.contains(EventTypes.MEAL_MISSED), "the meals they missed: " + causeTypes);
+	}
+
 	private String finalOutcome(long seed) {
 		SimState s = world(seed, 1, Map.of());
 		List<Event> events = starve(s);

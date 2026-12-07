@@ -245,6 +245,13 @@ public final class NeedsRules {
 
 	// Condition
 
+	/** Adds the latest event of the type naming the character as a cause, unless it is already the trigger. */
+	private static void alsoCause(SimState s, EventDraft draft, String type, long characterId, Event trigger) {
+		Raids.latestFor(s, type, Ref.character(characterId))
+				.filter(e -> e.id() != trigger.id())
+				.ifPresent(e -> draft.cause(e.id()));
+	}
+
 	/**
 	 * Sets a character's condition from their unmet needs and writes the event if it changed.
 	 * Returns the events written: none, a condition change, a death or a departure.
@@ -268,6 +275,10 @@ public final class NeedsRules {
 		if (next == c.condition()) return List.of();
 
 		EventDraft draft = EventDraft.of(type, now).actor(Ref.character(characterId)).cause(cause.id());
+		// The condition is read from every unmet need, so each kind counted is named as a cause, not only
+		// the one that tipped it (law L2): someone who starved and then slept rough starved too.
+		if (c.needs().missedMeals() > 0) alsoCause(s, draft, EventTypes.MEAL_MISSED, characterId, cause);
+		if (c.needs().nightsRough() > 0) alsoCause(s, draft, EventTypes.SLEPT_ROUGH, characterId, cause);
 		Settlement home = s.settlement(c.settlementId()).orElse(null);
 		if (home != null) {
 			draft.at(home.centre()).actor(Ref.settlement(home.id()));
