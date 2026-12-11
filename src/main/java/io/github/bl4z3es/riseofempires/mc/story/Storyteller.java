@@ -56,10 +56,17 @@ public final class Storyteller implements RoeServer.Module {
 
 	private void announce(RoeServer roe, Event e) {
 		SimState s = roe.state();
+		String why = " (/roe why " + e.id() + ")";
+		// A season changes for the whole world, so it names no settlement: every camp hears of winter.
+		if (e.type().equals(EventTypes.SEASON_CHANGED)) {
+			if (Calendar.season(e.time()) == io.github.bl4z3es.riseofempires.core.sim.Season.WINTER) {
+				for (Settlement each : List.copyOf(s.settlements())) speak(roe, each, "story.winter_came", why);
+			}
+			return;
+		}
 		Optional<Settlement> st = settlementOf(s, e);
 		if (st.isEmpty()) return;
 		Settlement settlement = st.get();
-		String why = " (/roe why " + e.id() + ")";
 		switch (e.type()) {
 			case EventTypes.RAID_SIGHTED -> {
 				Raid raid = raidOf(s, e).orElse(null);
@@ -80,11 +87,6 @@ public final class Storyteller implements RoeServer.Module {
 			}
 			case EventTypes.CHARACTER_DIED -> tell(roe, settlement, Component.translatable("story.died", nameOf(s, e)).append(why).withStyle(ChatFormatting.RED));
 			case EventTypes.CHARACTER_LEFT -> tell(roe, settlement, Component.translatable("story.left", nameOf(s, e)).append(why).withStyle(ChatFormatting.GOLD));
-			case EventTypes.SEASON_CHANGED -> {
-				if (Calendar.season(e.time()) == io.github.bl4z3es.riseofempires.core.sim.Season.WINTER) {
-					speak(roe, settlement, "story.winter_came", why);
-				}
-			}
 			case EventTypes.ACT_ONE_ENDED -> actOneEnded(roe, settlement, e);
 			default -> { }
 		}
@@ -95,7 +97,6 @@ public final class Storyteller implements RoeServer.Module {
 		boolean survived = effect(ended, "outcome").orElse("").equals("SURVIVED");
 		tell(roe, st, Component.translatable(survived ? "story.act_one_survived" : "story.act_one_lost", st.name())
 				.withStyle(survived ? ChatFormatting.GREEN : ChatFormatting.DARK_RED, ChatFormatting.BOLD));
-		int missed = 0;
 		for (Event e : ActOne.explain(s, st.id())) {
 			switch (e.type()) {
 				case EventTypes.CHARACTER_DIED -> tell(roe, st, Component.translatable("story.why.died", nameOf(s, e), Calendar.day(e.time()) + 1, e.id()));
@@ -105,10 +106,10 @@ public final class Storyteller implements RoeServer.Module {
 						Calendar.day(e.time()) + 1,
 						Integer.parseInt(effect(e, "food_needed").orElse("0")) / Balance.QUARTERS_PER_MEAL,
 						Integer.parseInt(effect(e, "food_stored").orElse("0")) / Balance.QUARTERS_PER_MEAL, e.id()));
-				case EventTypes.MEAL_MISSED -> missed++;
 				default -> { }
 			}
 		}
+		int missed = ActOne.mealsMissed(s, st.id());
 		if (missed > 0) tell(roe, st, Component.translatable("story.why.missed", missed));
 		if (survived) tell(roe, st, Component.translatable("story.why.alive", s.residents(st.id()).size(), st.population().size()));
 		tell(roe, st, Component.translatable("story.why.more", ended.id()).withStyle(ChatFormatting.GRAY));

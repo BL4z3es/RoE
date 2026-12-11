@@ -6,6 +6,7 @@ import io.github.bl4z3es.riseofempires.core.ledger.Event;
 import io.github.bl4z3es.riseofempires.core.ledger.EventTypes;
 import io.github.bl4z3es.riseofempires.core.ledger.Ref;
 import io.github.bl4z3es.riseofempires.core.model.Character;
+import io.github.bl4z3es.riseofempires.core.model.Condition;
 import io.github.bl4z3es.riseofempires.core.model.Settlement;
 import io.github.bl4z3es.riseofempires.core.model.SimState;
 import io.github.bl4z3es.riseofempires.core.sim.Survivors;
@@ -84,6 +85,7 @@ public final class CharacterBodies implements RoeServer.Module {
 			Map<Long, CharacterEntity> bodies = embodied ? findBodies(level, st) : Map.of();
 			survivors(roe, state, st, level, embodied, bodies, now);
 			if (embodied) residents(state, st, level, bodies);
+			if (embodied) departed(state, level, bodies);
 		}
 	}
 
@@ -205,6 +207,18 @@ public final class CharacterBodies implements RoeServer.Module {
 			if (seen(level, spot)) return;
 			CharacterEntity body = CharacterEntity.spawn(level, c.id(), spot);
 			if (body != null) bodies.put(c.id(), body);
+		}
+	}
+
+	/**
+	 * A departing body that walked past the edge of the ticked world stops and cannot remove itself.
+	 * This takes it away once nobody can see it (see {@link CharacterEntity#outOfSight}).
+	 */
+	private static void departed(SimState state, ServerLevel level, Map<Long, CharacterEntity> bodies) {
+		for (CharacterEntity body : bodies.values()) {
+			if (body.isRemoved() || level.isPositionEntityTicking(body.blockPosition())) continue;
+			boolean left = state.character(body.characterId()).map(c -> c.condition() == Condition.LEFT).orElse(false);
+			if (left && body.outOfSight(level)) body.discard();
 		}
 	}
 

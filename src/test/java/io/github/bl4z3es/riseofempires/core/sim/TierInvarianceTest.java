@@ -21,6 +21,7 @@ import io.github.bl4z3es.riseofempires.core.model.Settlement;
 import io.github.bl4z3es.riseofempires.core.model.SimState;
 import io.github.bl4z3es.riseofempires.core.model.Stockpile;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -171,6 +172,32 @@ class TierInvarianceTest {
 		LedgerTier.advance(s, 1, Calendar.dayStart(4), Map.of("test:hut", bp));
 		assertEquals(4, s.buildSite(1).orElseThrow().placed());
 		assertEquals(4, s.stockpile(1).total("minecraft:oak_planks"));
+	}
+
+	@Test
+	void secondBuilderOnOneSiteAddsNothing() {
+		// Embodied builders lock the one active site, so only one builds at a time (rule E3).
+		List<BlueprintBlock> blocks = new ArrayList<>();
+		for (int i = 0; i < 500; i++) blocks.add(new BlueprintBlock(i, 0, 0, "minecraft:air", ""));
+		Blueprint bp = new Blueprint("test:wall", "Wall", blocks);
+		int[] placed = new int[2];
+		for (int n = 1; n <= 2; n++) {
+			Profession[] jobs = new Profession[n];
+			Arrays.fill(jobs, Profession.BUILDER);
+			SimState s = world(3, true, jobs);
+			Event e = s.ledger().latestOfType(EventTypes.SETTLEMENT_FOUNDED).orElseThrow();
+			s.put(new BuildSite(1, 1, "test:wall", CENTRE, 0, 0, 500, e.id()), e);
+			s.setCursor("ledger.1", 0);
+			LedgerTier.Result r = LedgerTier.advance(s, 1, Calendar.dayStart(1) / 2, Map.of("test:wall", bp));
+			placed[n - 1] = s.buildSite(1).orElseThrow().placed();
+			for (Event w : r.events()) {
+				long builderRefs = w.actors().stream().filter(a -> Ref.CHARACTER.equals(a.kind())).count();
+				assertTrue(builderRefs <= 1, "only the working builder is credited: " + w.actors());
+			}
+		}
+		assertTrue(placed[0] > 0, "one builder builds something");
+		assertTrue(placed[0] < 500, "the test day is too long to compare rates");
+		assertEquals(placed[0], placed[1], "a second builder on the same site must not speed it up");
 	}
 
 	@Test

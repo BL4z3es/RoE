@@ -38,8 +38,15 @@ public final class BuilderJob extends WorkJob {
 	 * above them. PROPOSED: not in Balance yet (the brief said 3; roofs need more).
 	 */
 	private static final double REACH = 6.0;
-	/** Reach grows by one block per this many ticks of failed walking, up to {@link #MAX_REACH}. PROPOSED. */
-	private static final int REACH_GROWTH_TICKS = 200;
+	/**
+	 * Reach grows by one block per this many ticks of failed walking, up to {@link #MAX_REACH}.
+	 * PROPOSED. M1-24 measured the old 200 on the gable-roof stable and bunkhouse: a builder that
+	 * could not get within {@link #REACH} of a roof block stood on the ground under it and waited
+	 * 200-400 ticks per block for the reach it needed, which is what slowed those builds two to
+	 * four times. 25 ticks is one second of visible pause per extra block of reach; still a pause,
+	 * no longer a stall. This is an engineering constant (how the walk resolves), not balance.
+	 */
+	private static final int REACH_GROWTH_TICKS = 25;
 	private static final double MAX_REACH = 8.0;
 	/** Already-correct blocks counted in one step. */
 	private static final int SKIP_BATCH = 64;

@@ -11,6 +11,7 @@ import io.github.bl4z3es.riseofempires.core.model.SimState;
 import io.github.bl4z3es.riseofempires.core.sim.Founding;
 import io.github.bl4z3es.riseofempires.core.sim.Stores;
 import io.github.bl4z3es.riseofempires.mc.RoeServer;
+import io.github.bl4z3es.riseofempires.mc.entity.CharacterEntity;
 import io.github.bl4z3es.riseofempires.mc.raid.RaidEntities;
 import io.github.bl4z3es.riseofempires.mc.raid.RaiderEntity;
 import io.github.bl4z3es.riseofempires.mc.stockpile.StockpileBlocks;
@@ -27,13 +28,27 @@ import net.minecraft.world.level.block.Blocks;
 
 /** The raiders' bodies (task M1-20, embodied half): they take food from the chests, and they can be killed. */
 public final class RaidGameTest {
-	/** A cleared, floored area near the test, a granary seal in the middle and a chest beside it. */
+	/**
+	 * A closed room: cleared and floored, then walled and roofed. The test world holds about a dozen other
+	 * camps whose idle bodies wander; a raider that sees one within {@code RaiderEntity.ATTACK_RANGE} goes
+	 * for it (melee outranks the follow-order goal) instead of walking to the store, which used to fail
+	 * {@code raidersTakeHalfTheFood} about one run in ten. The walls keep wanderers out of the scene, and
+	 * the roof blocks sight of any who pass below or above it.
+	 */
 	private static BlockPos scene(GameTestHelper helper, ServerLevel level) {
 		BlockPos base = helper.absolutePos(new BlockPos(0, 0, 0));
 		for (int x = -8; x <= 8; x++) {
 			for (int z = -8; z <= 8; z++) {
 				for (int dy = 1; dy <= 6; dy++) level.setBlockAndUpdate(base.offset(x, dy, z), Blocks.AIR.defaultBlockState());
 				level.setBlockAndUpdate(base.offset(x, 0, z), Blocks.STONE.defaultBlockState());
+			}
+		}
+		for (int x = -9; x <= 9; x++) {
+			for (int z = -9; z <= 9; z++) {
+				level.setBlockAndUpdate(base.offset(x, 7, z), Blocks.STONE.defaultBlockState());
+				if (Math.abs(x) != 9 && Math.abs(z) != 9) continue;
+				level.setBlockAndUpdate(base.offset(x, 0, z), Blocks.STONE.defaultBlockState());
+				for (int dy = 1; dy <= 6; dy++) level.setBlockAndUpdate(base.offset(x, dy, z), Blocks.STONE.defaultBlockState());
 			}
 		}
 		return base.above();
@@ -94,7 +109,11 @@ public final class RaidGameTest {
 			helper.assertTrue(count(chest, Items.WHEAT) == 5, "the chest holds " + count(chest, Items.WHEAT) + " wheat, not 5; raider "
 					+ (raider.isAlive() ? "at " + raider.blockPosition() + " (seal " + seal + ") order " + raider.order() + " at target " + raider.ticksAtTarget() : "dead")
 					+ ", raid " + s.raid(raidId).map(r -> r.stage().toString()).orElse("?") + ", embodied " + roe.isEmbodied(RoeServer.place(level, seal))
-					+ ", granary " + s.settlement(sid).map(st -> String.valueOf(st.granary())).orElse("?") + ", tod " + roe.now() % 24_000);
+					+ ", granary " + s.settlement(sid).map(st -> String.valueOf(st.granary())).orElse("?") + ", tod " + roe.now() % 24_000
+					+ ", fighting " + raider.getTarget()
+					+ ", bodies near " + level.getEntitiesOfClass(CharacterEntity.class,
+							raider.getBoundingBox().inflate(40)).stream()
+							.map(e -> e.characterId() + "@" + e.blockPosition()).toList());
 			helper.assertTrue(count(chest, Items.BREAD) == 2, "the chest holds " + count(chest, Items.BREAD) + " bread, not 2");
 			helper.assertTrue(hasEvent(s, EventTypes.GOODS_STOLEN, Ref.raid(raidId)), "no goods_stolen event");
 			helper.assertTrue(s.raid(raidId).orElseThrow().stage() == RaidStage.ENDED, "the raid has not ended");
