@@ -22,6 +22,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -157,20 +159,32 @@ public final class CharacterBodies implements RoeServer.Module {
 	private void spawnArrival(ServerLevel level, Settlement st, long id, BlockPos centre) {
 		int last = (int) SIGHT_LIMIT_BLOCKS + ARRIVAL_RING_STEP_BLOCKS; // the first ring past the sight limit
 		for (int ring = originBlocks; ring <= Math.max(originBlocks, last); ring += ARRIVAL_RING_STEP_BLOCKS) {
-			for (int i = 0; i < SPOT_ATTEMPTS; i++) {
-				double angle = level.getRandom().nextDouble() * Math.PI * 2;
-				int x = centre.getX() + (int) Math.round(Math.cos(angle) * ring);
-				int z = centre.getZ() + (int) Math.round(Math.sin(angle) * ring);
-				if (!level.isPositionEntityTicking(new BlockPos(x, centre.getY(), z))) continue;
-				int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-				BlockPos spot = new BlockPos(x, y, z);
-				if (!level.getFluidState(spot).isEmpty() || !level.getFluidState(spot.below()).isEmpty()) continue;
-				if (hiddenFromEveryone(level, spot)) {
-					CharacterEntity.spawn(level, id, spot);
-					return;
-				}
-			}
+			if (spawnOnRing(level, id, centre, ring)) return;
 		}
+		// At a short render distance the world ends before those rings: come in from nearer, but still unseen.
+		for (int ring = originBlocks - ARRIVAL_RING_STEP_BLOCKS; ring > HIDDEN_RADIUS; ring -= ARRIVAL_RING_STEP_BLOCKS) {
+			if (spawnOnRing(level, id, centre, ring)) return;
+		}
+	}
+
+	private static boolean spawnOnRing(ServerLevel level, long id, BlockPos centre, int ring) {
+		for (int i = 0; i < SPOT_ATTEMPTS; i++) {
+			Optional<BlockPos> spot = hiddenGround(level, centre, level.getRandom().nextDouble() * Math.PI * 2, ring);
+			if (spot.isEmpty()) continue;
+			CharacterEntity.spawn(level, id, spot.get());
+			return true;
+		}
+		return false;
+	}
+
+	/** Dry ground at this angle and distance from the centre, in the ticked world, where no player would see a body appear. */
+	public static Optional<BlockPos> hiddenGround(ServerLevel level, BlockPos centre, double angle, int distance) {
+		int x = centre.getX() + (int) Math.round(Math.cos(angle) * distance);
+		int z = centre.getZ() + (int) Math.round(Math.sin(angle) * distance);
+		if (!level.isPositionEntityTicking(new BlockPos(x, centre.getY(), z))) return Optional.empty();
+		BlockPos spot = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+		if (!level.getFluidState(spot).isEmpty() || !level.getFluidState(spot.below()).isEmpty()) return Optional.empty();
+		return hiddenFromEveryone(level, spot) ? Optional.of(spot) : Optional.empty();
 	}
 
 	private void arrive(RoeServer roe, SimState state, Settlement st, ServerLevel level, CharacterEntity body, long now) {
@@ -252,8 +266,27 @@ public final class CharacterBodies implements RoeServer.Module {
 		return Math.sqrt(dx * dx + dz * dz);
 	}
 
+	/**
+	 * True when a body can go without anyone seeing it go (law L1): no player near, and either none has a
+	 * clear line to it or no player's client has it at all. The second matters at the edge of the loaded
+	 * world, where a body stops being ticked and could otherwise stand frozen forever.
+	 */
+	public static boolean unseen(ServerLevel level, Entity body) {
+		return hiddenFromEveryone(level, body.blockPosition())
+				|| !WorldBlocks.playerNear(level, body.blockPosition()) && !level.getChunkSource().chunkMap.isTrackedByAnyPlayer(body);
+	}
+
+	/**
+	 * How far this player could see a body: the sight limit, or less at a short render distance, because
+	 * the server sends no body beyond that and the client's fog ends there.
+	 */
+	private static double sightLimit(ServerLevel level, ServerPlayer p) {
+		int chunks = Math.min(p.requestedViewDistance(), level.getServer().getPlayerList().getViewDistance());
+		return Math.min(SIGHT_LIMIT_BLOCKS, Math.max(2, chunks) * 16.0);
+	}
+
 	/** Farther than the hidden radius from every player, and in no player's line of sight. */
-	private static boolean hiddenFromEveryone(ServerLevel level, BlockPos spot) {
+	public static boolean hiddenFromEveryone(ServerLevel level, BlockPos spot) {
 		return !WorldBlocks.playerNear(level, spot) && !seen(level, spot);
 	}
 
@@ -261,7 +294,7 @@ public final class CharacterBodies implements RoeServer.Module {
 	public static boolean seen(ServerLevel level, BlockPos spot) {
 		Vec3[] points = {Vec3.atBottomCenterOf(spot).add(0, 0.2, 0), Vec3.atBottomCenterOf(spot).add(0, 1.6, 0)};
 		for (ServerPlayer p : level.players()) {
-			if (p.isSpectator() || p.distanceToSqr(Vec3.atCenterOf(spot)) > SIGHT_LIMIT_BLOCKS * SIGHT_LIMIT_BLOCKS) continue;
+			if (p.isSpectator() || p.distanceToSqr(Vec3.atCenterOf(spot)) > Mth.square(sightLimit(level, p))) continue;
 			for (Vec3 point : points) {
 				HitResult hit = level.clip(new ClipContext(p.getEyePosition(), point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
 				if (hit.getType() == HitResult.Type.MISS) return true;

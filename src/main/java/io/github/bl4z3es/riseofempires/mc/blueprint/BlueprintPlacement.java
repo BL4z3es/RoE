@@ -47,4 +47,14 @@ public final class BlueprintPlacement {
 		Event e = Building.placeBlueprint(state, founded.get(), blueprint, origin, Math.floorMod(rotation, 4), playerUuid, roe.now());
 		return new Result(Outcome.PLACED, Optional.of(e));
 	}
+
+	/** Takes back the player's unfinished plan of this kind that covers the clicked spot, if there is one. */
+	public static Optional<Event> takeBack(RoeServer roe, ServerLevel level, BlockPos clicked, String playerUuid, String blueprintId) {
+		SimState state = roe.state();
+		Blueprint blueprint = roe.content().blueprints().get(blueprintId);
+		if (blueprint == null) return Optional.empty();
+		return state.settlementFoundedBy(playerUuid)
+				.flatMap(sid -> Building.unfinishedAt(state, sid, blueprint, RoeServer.place(level, clicked)))
+				.flatMap(site -> Building.withdraw(state, site.id(), playerUuid, roe.now()));
+	}
 }

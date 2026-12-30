@@ -74,6 +74,8 @@ public final class Raids {
 		if (st == null) return;
 		Ref raidRef = Ref.raid(raid.id());
 		if (raid.stage() == RaidStage.PLANNED && now >= raid.sightTime()) {
+			// The warning is worth nothing if the clock jumped past it: count the time to act from now.
+			raid = raid.withArriveTime(Math.max(raid.arriveTime(), now + Balance.RAID_MIN_WARNING_TICKS));
 			Event e = s.ledger().append(EventDraft.of(EventTypes.RAID_SIGHTED, raid.sightTime()).at(st.centre())
 					.actor(raidRef).actor(Ref.settlement(st.id()))
 					.effect(raidRef, "arrives_at", Long.toString(raid.arriveTime()))

@@ -103,6 +103,8 @@ public final class SimState {
 	public Collection<BuildSite> buildSites() { return Collections.unmodifiableCollection(buildSites.values()); }
 	public void put(BuildSite b, Event because) { requireLogged(because); buildSites.put(b.id(), b); }
 
+	public void removeBuildSite(long id, Event because) { requireLogged(because); buildSites.remove(id); }
+
 	// Farms
 
 	public List<Plot> farm(long settlementId) { return farms.getOrDefault(settlementId, List.of()); }

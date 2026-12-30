@@ -53,4 +53,37 @@ public final class BuilderGameTest {
 			helper.assertTrue(w.hasEvent(EventTypes.BLOCK_BUILT, builder), "no block_built event names the builder");
 		});
 	}
+
+	/** A chest stands where the wall goes and the ground falls away under one corner: neither is built over blindly. */
+	@GameTest(maxTicks = 3000, padding = 40)
+	public void builderAsksAboutAChestAndFillsTheSlope(GameTestHelper helper) {
+		JobScene w = new JobScene(helper, 0);
+		long now = w.roe.now();
+		Blueprint hut = w.roe.content().blueprints().get("riseofempires:test_hut");
+		BlockPos origin = w.at(8, 1, 8);
+		BlueprintBlock footing = hut.blocks().stream().filter(hut::isFooting).findFirst().orElseThrow();
+		BlockPos low = origin.offset(footing.dx(), footing.dy(), footing.dz());
+		for (int d = 1; d <= 2; d++) w.level.setBlock(low.below(d), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		BlockPos inTheWay = origin.offset(1, 1, 0);
+		w.level.setBlock(inTheWay, Blocks.BARREL.defaultBlockState(), Block.UPDATE_ALL);
+		w.stock(Items.COBBLESTONE, 8);
+		w.stock(Items.OAK_PLANKS, 8);
+		Building.placeBlueprint(w.state, w.sid, hut, w.place(origin), 0, w.player, now);
+		BuildSite site = Building.activeSite(w.state, w.sid).orElseThrow();
+		long builder = w.people.get(0);
+		Jobs.assign(w.state, builder, Profession.BUILDER, w.player, now);
+		CharacterEntity body = w.spawn(builder, w.at(4, 1, 6));
+		JobModule.sync(w.roe, body);
+
+		// Long enough to have finished without the barrel (the hut takes about 350 ticks).
+		helper.runAfterDelay(800, () -> {
+			helper.assertTrue(w.level.getBlockState(inTheWay).is(Blocks.BARREL), "the builder knocked the barrel down");
+			helper.assertFalse(w.state.buildSite(site.id()).orElseThrow().complete(), "the site finished around the barrel");
+			w.level.setBlock(inTheWay, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			helper.succeedWhen(() -> {
+				helper.assertTrue(w.state.buildSite(site.id()).orElseThrow().complete(), "the builder did not go on once the barrel was gone");
+				for (int d = 1; d <= 2; d++) helper.assertFalse(w.level.getBlockState(low.below(d)).canBeReplaced(), "a gap is left under the building");
+			});
+		});
+	}
 }

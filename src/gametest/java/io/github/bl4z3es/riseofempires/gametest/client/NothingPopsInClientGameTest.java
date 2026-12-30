@@ -39,7 +39,7 @@ import net.minecraft.world.phys.Vec3;
  * would draw it at that distance, and whether a line from the player's eyes to it is clear. A body that
  * arrives close enough to be drawn with a clear line to the player has popped in, and the test fails.
  */
-public final class NothingPopsInClientGameTest implements FabricClientGameTest {
+public class NothingPopsInClientGameTest implements FabricClientGameTest {
 	/** Ticks the survivors get to walk in from {@link Balance#SURVIVOR_ORIGIN_DISTANCE_BLOCKS}. */
 	private static final int ARRIVAL_TIMEOUT = 4_000;
 	/** Ticks the raiders get to walk in after the sighting. */
@@ -55,9 +55,12 @@ public final class NothingPopsInClientGameTest implements FabricClientGameTest {
 	/** Vanilla's default render distance. Client game tests otherwise run at 5, which loads only ~90 blocks around the player. */
 	private static final int RENDER_DISTANCE = 12;
 
+	/** Overridden by {@link ShortHorizonClientGameTest}. */
+	protected int renderDistance() { return RENDER_DISTANCE; }
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		context.runOnClient(mc -> mc.options.renderDistance().set(RENDER_DISTANCE));
+		context.runOnClient(mc -> mc.options.renderDistance().set(renderDistance()));
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			var server = world.getServer();
 			context.waitTicks(400); // the server loads the area; the client need not finish downloading or rendering it (too slow in software)

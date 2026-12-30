@@ -444,15 +444,8 @@ public class CharacterEntity extends PathfinderMob {
 		walkTo(BlockPos.containing(Vec3.atCenterOf(from).add(dir.scale(walk))), 2.0);
 	}
 
-	/**
-	 * True when a departing body can go without anyone seeing it go (law L1): no player near, and either
-	 * none has a clear line to it or no player's client has it at all. The second matters at the edge of
-	 * the loaded world, where the body stops being ticked and could otherwise stand frozen forever.
-	 */
-	public boolean outOfSight(ServerLevel level) {
-		if (WorldBlocks.playerNear(level, blockPosition())) return false;
-		return !CharacterBodies.seen(level, blockPosition()) || !level.getChunkSource().chunkMap.isTrackedByAnyPlayer(this);
-	}
+	/** True when a departing body can go without anyone seeing it go. */
+	public boolean outOfSight(ServerLevel level) { return CharacterBodies.unseen(level, this); }
 
 	// ---- sleeping
 

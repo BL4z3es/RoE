@@ -15,11 +15,13 @@ import io.github.bl4z3es.riseofempires.mc.world.WorldBlocks;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -65,9 +67,10 @@ public final class BuilderJob extends WorkJob {
 	private BlockState wanted;
 	private BlueprintBlock block;
 	private String fetchItem;
-	private String missingSaid = "";
+	private String lastSaid = "";
 	private int stepping;
 	private int unreached;
+	private long obstructedUntil;
 
 	@Override
 	public Profession profession() { return Profession.BUILDER; }
@@ -84,6 +87,8 @@ public final class BuilderJob extends WorkJob {
 			return;
 		}
 		if (!lock(active.get().id(), me.id(), level.getGameTime())) return;
+		// Another site than last time (the old plan was taken back): forget the block that was next there.
+		if (site != null && site.id() != active.get().id()) phase = Phase.PLAN;
 		site = active.get();
 		blueprint = roe.content().blueprints().get(site.blueprintId());
 		if (blueprint == null) return;
@@ -122,6 +127,15 @@ public final class BuilderJob extends WorkJob {
 		block = blueprint.blocks().get(site.placed());
 		spot = RoeServer.pos(Building.worldPos(site, block));
 		if (!level.isLoaded(spot)) return;
+		if (level.getGameTime() < obstructedUntil) return;
+		BlockState there = level.getBlockState(spot);
+		if (WorldBlocks.leftForTheRuler(there)) {
+			// Never knock down the ruler's chest: ask, and look again in a while.
+			sayOnce(body, "message.riseofempires.builder.in_the_way" + spot, name -> Component.translatable(
+					"message.riseofempires.builder.in_the_way", name, there.getBlock().getName(), spot.toShortString()));
+			obstructedUntil = level.getGameTime() + MISSING_RETRY_TICKS;
+			return;
+		}
 		wanted = WorldBlocks.parse(level, block.blockState(), site.rotation());
 		boolean costs = !block.item().isEmpty() && !wanted.isAir();
 		if (costs && carried(body, block.item()) == 0) {
@@ -149,7 +163,8 @@ public final class BuilderJob extends WorkJob {
 		if (waitingForRetry(level)) return;
 		Optional<JobStore> store = JobStore.of(roe, st);
 		if (store.isEmpty()) {
-			missing(body, "message.riseofempires.builder.no_store", st.name());
+			sayOnce(body, "message.riseofempires.builder.no_store", name -> Component.translatable(
+					"message.riseofempires.builder.no_store", name, st.name()));
 			retryAfter(level, MISSING_RETRY_TICKS);
 			return;
 		}
@@ -173,11 +188,13 @@ public final class BuilderJob extends WorkJob {
 		}
 		if (taken > 0) {
 			Stores.take(roe.state(), st.id(), me.id(), Map.of(fetchItem, taken), roe.now());
-			missingSaid = "";
+			lastSaid = "";
 			phase = Phase.BUILD;
 			resetWalk();
 		} else {
-			missing(body, "message.riseofempires.builder.missing", fetchItem);
+			Component what = item.map(i -> new ItemStack(i).getHoverName()).orElse(Component.literal(fetchItem));
+			sayOnce(body, "message.riseofempires.builder.missing" + fetchItem, name -> Component.translatable(
+					"message.riseofempires.builder.missing", name, what, remainingNeed(fetchItem)));
 			retryAfter(level, MISSING_RETRY_TICKS);
 		}
 	}
@@ -191,11 +208,11 @@ public final class BuilderJob extends WorkJob {
 		return Math.max(1, n);
 	}
 
-	private void missing(CharacterEntity body, String key, String what) {
-		if (missingSaid.equals(key + what)) return;
-		missingSaid = key + what;
-		String name = body.record().map(Character::name).orElse("?");
-		say(body, Component.translatable(key, name, what));
+	/** Says a line built from the person's name, unless it is the last thing they said. */
+	private void sayOnce(CharacterEntity body, String topic, Function<String, Component> line) {
+		if (lastSaid.equals(topic)) return;
+		lastSaid = topic;
+		say(body, line.apply(body.record().map(Character::name).orElse("?")));
 	}
 
 	// ---- placing
@@ -229,6 +246,7 @@ public final class BuilderJob extends WorkJob {
 			level.setBlock(spot, wanted, Block.UPDATE_ALL);
 			level.playSound(null, spot, wanted.getSoundType().getPlaceSound(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 0.8F);
 		}
+		if (blueprint.isFooting(block)) WorldBlocks.packEarthUnder(level, spot);
 		Building.blocksBuilt(roe.state(), site.id(), 1, me.id(), roe.now(), roe.content().blueprints());
 		unreached = 0;
 		phase = Phase.PLAN;

@@ -24,6 +24,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * World changes made off-camera (rule E6). Each edit waits in a queue for its chunk and is applied,
@@ -31,13 +32,20 @@ import net.minecraft.world.level.block.Block;
  * never force-loaded for this.
  */
 public final class DeferredEdits implements RoeServer.Module {
-	/** One block to set. {@code blockState} is already rotated text; {@code turns} is applied on parse. */
-	public record Edit(String dimension, int x, int y, int z, String blockState, int turns) {
+	/**
+	 * One block to set. {@code turns} is applied on parse. A {@code footing} is the lowest block of a
+	 * building: earth is packed under it where the ground falls away, as an embodied builder does (rule E3).
+	 */
+	public record Edit(String dimension, int x, int y, int z, String blockState, int turns, boolean footing) {
+		public Edit(String dimension, int x, int y, int z, String blockState, int turns) {
+			this(dimension, x, y, z, blockState, turns, false);
+		}
+
 		long chunkKey() { return ChunkPos.pack(x >> 4, z >> 4); }
 	}
 
 	public static final DeferredEdits INSTANCE = new DeferredEdits();
-	private static final int FILE_VERSION = 1;
+	private static final int FILE_VERSION = 2; // 2 added footing
 
 	/** Chunk key to edits, per dimension, in the order they were queued. */
 	private final Map<String, Map<Long, List<Edit>>> queue = new LinkedHashMap<>();
@@ -69,7 +77,7 @@ public final class DeferredEdits implements RoeServer.Module {
 			if (bp == null || b.index() >= bp.blocks().size()) continue;
 			BlueprintBlock block = bp.blocks().get(b.index());
 			Place p = Building.worldPos(site, block);
-			INSTANCE.add(new Edit(p.dimension(), p.x(), p.y(), p.z(), block.blockState(), site.rotation()));
+			INSTANCE.add(new Edit(p.dimension(), p.x(), p.y(), p.z(), block.blockState(), site.rotation(), bp.isFooting(block)));
 		}
 	}
 
@@ -84,12 +92,20 @@ public final class DeferredEdits implements RoeServer.Module {
 				Edit first = edits.get(0);
 				BlockPos probe = new BlockPos(first.x(), first.y(), first.z());
 				if (!level.isLoaded(probe) || WorldBlocks.playerNear(level, probe)) continue;
-				for (Edit e : edits) {
-					level.setBlock(new BlockPos(e.x(), e.y(), e.z()), WorldBlocks.parse(level, e.blockState(), e.turns()), Block.UPDATE_ALL);
-				}
+				for (Edit e : edits) apply(level, e);
 				it.remove();
 			}
 		}
+	}
+
+	private static void apply(ServerLevel level, Edit e) {
+		BlockPos p = new BlockPos(e.x(), e.y(), e.z());
+		BlockState wanted = WorldBlocks.parse(level, e.blockState(), e.turns());
+		BlockState there = level.getBlockState(p);
+		// Nobody was there to be asked about a chest in the way, so the work goes around it.
+		if (WorldBlocks.leftForTheRuler(there) && !there.is(wanted.getBlock())) return;
+		level.setBlock(p, wanted, Block.UPDATE_ALL);
+		if (e.footing()) WorldBlocks.packEarthUnder(level, p);
 	}
 
 	public void save(Path file) throws IOException {
@@ -106,6 +122,7 @@ public final class DeferredEdits implements RoeServer.Module {
 						out.writeInt(e.z());
 						out.writeUTF(e.blockState());
 						out.writeInt(e.turns());
+						out.writeBoolean(e.footing());
 					}
 				}
 			}
@@ -117,9 +134,11 @@ public final class DeferredEdits implements RoeServer.Module {
 		queue.clear();
 		if (!Files.exists(file)) return;
 		try (DataInputStream in = new DataInputStream(new BufferedInputStream(Files.newInputStream(file)))) {
-			if (in.readInt() != FILE_VERSION) throw new IOException("Unknown deferred-edit file version in " + file);
+			int version = in.readInt();
+			if (version < 1 || version > FILE_VERSION) throw new IOException("Unknown deferred-edit file version in " + file);
 			while (in.readBoolean()) {
-				add(new Edit(in.readUTF(), in.readInt(), in.readInt(), in.readInt(), in.readUTF(), in.readInt()));
+				add(new Edit(in.readUTF(), in.readInt(), in.readInt(), in.readInt(), in.readUTF(), in.readInt(),
+						version >= 2 && in.readBoolean()));
 			}
 		} catch (EOFException e) {
 			// A save cut short: keep what was read.

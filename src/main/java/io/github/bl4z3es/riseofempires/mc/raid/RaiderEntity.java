@@ -1,6 +1,7 @@
 package io.github.bl4z3es.riseofempires.mc.raid;
 
 import io.github.bl4z3es.riseofempires.core.Balance;
+import io.github.bl4z3es.riseofempires.mc.entity.CharacterBodies;
 import io.github.bl4z3es.riseofempires.mc.entity.CharacterEntity;
 import java.util.EnumSet;
 import java.util.Objects;
@@ -236,11 +237,8 @@ public class RaiderEntity extends PathfinderMob {
 		} else {
 			ticksAtTarget = 0;
 		}
-		// A retreating raider is never removed in view: only once no player is within the Embodied radius.
-		if (order == Order.RETREAT && tickCount % 20 == 0
-				&& level.getNearestPlayer(this, Balance.EMBODIED_RADIUS_BLOCKS) == null) {
-			discard();
-		}
+		// A retreating raider is never removed in view (law L1).
+		if (order == Order.RETREAT && tickCount % 20 == 0 && CharacterBodies.unseen(level, this)) discard();
 	}
 
 	@Override

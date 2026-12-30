@@ -49,6 +49,33 @@ public final class Building {
 		return e;
 	}
 
+	/**
+	 * Takes an unfinished plan back, so a misplaced one does not hold the builders forever. What is
+	 * already built stays standing. Empty if there is no such site or the building is finished.
+	 */
+	public static Optional<Event> withdraw(SimState s, long siteId, String byPlayer, long now) {
+		BuildSite site = s.buildSite(siteId).orElse(null);
+		if (site == null || site.complete()) return Optional.empty();
+		Ref sref = Ref.settlement(site.settlementId());
+		Event e = s.ledger().append(EventDraft.of(EventTypes.BLUEPRINT_WITHDRAWN, now).at(site.origin())
+				.actor(Ref.player(byPlayer)).actor(sref).cause(site.placedEventId())
+				.effect(sref, "withdrawn", site.blueprintId() + " at " + site.placed() + "/" + site.total()));
+		s.removeBuildSite(siteId, e);
+		return Optional.of(e);
+	}
+
+	/** The settlement's unfinished site of this blueprint whose ground plan covers the spot. */
+	public static Optional<BuildSite> unfinishedAt(SimState s, long sid, Blueprint bp, Place at) {
+		for (BuildSite site : s.buildSites()) {
+			if (site.settlementId() != sid || site.complete() || !site.blueprintId().equals(bp.id())) continue;
+			for (BlueprintBlock b : bp.blocks()) {
+				Place p = worldPos(site, b);
+				if (p.dimension().equals(at.dimension()) && p.x() == at.x() && p.z() == at.z()) return Optional.of(site);
+			}
+		}
+		return Optional.empty();
+	}
+
 	/** Records blocks built. Returns the events written: BLOCK_BUILT, plus BLUEPRINT_COMPLETED if it finished. */
 	public static List<Event> blocksBuilt(SimState s, long siteId, int count, long characterId, long now,
 			Map<String, Blueprint> blueprints) {

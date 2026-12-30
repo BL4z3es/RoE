@@ -7,12 +7,14 @@ import io.github.bl4z3es.riseofempires.core.model.RaidStage;
 import io.github.bl4z3es.riseofempires.core.model.Settlement;
 import io.github.bl4z3es.riseofempires.core.sim.Raids;
 import io.github.bl4z3es.riseofempires.mc.RoeServer;
+import io.github.bl4z3es.riseofempires.mc.entity.CharacterBodies;
 import io.github.bl4z3es.riseofempires.mc.entity.CharacterEntity;
 import io.github.bl4z3es.riseofempires.mc.stockpile.GranaryStore;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -21,10 +23,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * Gives a raid its bodies (embodied half of task M1-20). The core plans the raid and writes the warning
@@ -38,7 +37,8 @@ public final class RaidDirector implements RoeServer.Module {
 	/** PROPOSED: not in Balance yet. How much farther out a blocked spawn spot may move, in blocks. */
 	public static final int SPAWN_EXTRA_BLOCKS = 64;
 	private static final int SPAWN_STEP_BLOCKS = 8;
-	private static final double EYE_HEIGHT = 1.6;
+	/** How far round the camp each step of the wider search turns. PROPOSED. */
+	private static final int SPAWN_TURN_DEGREES = 15;
 
 	private final Set<Long> spawned = new HashSet<>();
 	private RoeServer lastRoe;
@@ -164,34 +164,26 @@ public final class RaidDirector implements RoeServer.Module {
 		}
 	}
 
-	/** A surface spot at the origin, or farther out along the same line, that no player can see or is near. */
+	/**
+	 * A spot no player can see: where the smoke was, or farther out the same way. At a short render distance
+	 * the world ends before that, and open ground hides nothing, so the search then comes nearer and swings
+	 * round to either side. The raiders keep as close to the direction they were seen in as they can.
+	 */
 	private static BlockPos findSpawn(ServerLevel level, BlockPos origin, BlockPos goal) {
-		double dx = origin.getX() - goal.getX();
-		double dz = origin.getZ() - goal.getZ();
-		double len = Math.max(1.0, Math.hypot(dx, dz));
-		for (int extra = 0; extra <= SPAWN_EXTRA_BLOCKS; extra += SPAWN_STEP_BLOCKS) {
-			int x = origin.getX() + (int) Math.round(dx / len * extra);
-			int z = origin.getZ() + (int) Math.round(dz / len * extra);
-			BlockPos probe = new BlockPos(x, origin.getY(), z);
-			if (!level.isPositionEntityTicking(probe)) continue;
-			BlockPos p = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
-			if (!level.getBlockState(p.below()).isSolid() || !level.getFluidState(p.below()).isEmpty()) continue;
-			if (hiddenFromEveryPlayer(level, p)) return p;
+		double angle = Math.atan2(origin.getZ() - goal.getZ(), origin.getX() - goal.getX());
+		int far = (int) Math.round(Math.hypot(origin.getX() - goal.getX(), origin.getZ() - goal.getZ()));
+		for (int d = far; d <= far + SPAWN_EXTRA_BLOCKS; d += SPAWN_STEP_BLOCKS) {
+			Optional<BlockPos> spot = CharacterBodies.hiddenGround(level, goal, angle, d);
+			if (spot.isPresent()) return spot.get();
+		}
+		for (int turn = 0; turn <= 180; turn += SPAWN_TURN_DEGREES) {
+			for (int d = far; d > Balance.EMBODIED_RADIUS_BLOCKS; d -= SPAWN_STEP_BLOCKS) {
+				for (int side = -1; side <= 1; side += 2) {
+					Optional<BlockPos> spot = CharacterBodies.hiddenGround(level, goal, angle + side * Math.toRadians(turn), d);
+					if (spot.isPresent()) return spot.get();
+				}
+			}
 		}
 		return null;
-	}
-
-	/** True if every player is farther than the Embodied radius and either beyond the sight limit or with no clear line to the spot. */
-	static boolean hiddenFromEveryPlayer(ServerLevel level, BlockPos p) {
-		Vec3 spot = new Vec3(p.getX() + 0.5, p.getY() + EYE_HEIGHT, p.getZ() + 0.5);
-		for (ServerPlayer player : level.players()) {
-			if (player.distanceToSqr(spot) <= (double) Balance.EMBODIED_RADIUS_BLOCKS * Balance.EMBODIED_RADIUS_BLOCKS) return false;
-			// Past the sight limit nobody sees a body appear. Without this, open ground with a player in camp
-			// had no hidden spot on the raid's line, so no raider ever came and the raid never ended.
-			if (player.distanceToSqr(spot) > (double) Balance.SIGHT_LIMIT_BLOCKS * Balance.SIGHT_LIMIT_BLOCKS) continue;
-			HitResult hit = level.clip(new ClipContext(player.getEyePosition(), spot, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-			if (hit.getType() == HitResult.Type.MISS) return false;
-		}
-		return true;
 	}
 }

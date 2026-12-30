@@ -114,6 +114,21 @@ class RaidsTest {
 	}
 
 	@Test
+	void aWarningSleptThroughStillLeavesTimeToAct() {
+		SimState s = world(3);
+		tick(s, Fixtures.day(18));
+		Raid raid = s.raids().iterator().next();
+		long woke = raid.arriveTime() + 50; // the clock jumps past the sighting and the arrival at once
+		tick(s, woke);
+		Raid sighted = s.raid(raid.id()).orElseThrow();
+		assertEquals(RaidStage.SIGHTED, sighted.stage());
+		assertEquals(woke + Balance.RAID_MIN_WARNING_TICKS, sighted.arriveTime());
+		assertEquals(Long.toString(sighted.arriveTime()), s.ledger().latestOfType(EventTypes.RAID_SIGHTED).orElseThrow().effects().get(0).detail());
+		tick(s, sighted.arriveTime());
+		assertEquals(RaidStage.ARRIVED, s.raid(raid.id()).orElseThrow().stage());
+	}
+
+	@Test
 	void originIsBeyondSight() {
 		SimState s = world(3);
 		tick(s, Fixtures.day(18));
@@ -135,6 +150,7 @@ class RaidsTest {
 		SimState s = world(3);
 		tick(s, Fixtures.day(18));
 		Raid raid = s.raids().iterator().next();
+		tick(s, raid.sightTime());
 		tick(s, raid.arriveTime());
 		Ref killer = Ref.character(1);
 		List<Event> last = List.of();
@@ -153,6 +169,7 @@ class RaidsTest {
 		SimState s = world(3);
 		tick(s, Fixtures.day(18));
 		Raid raid = s.raids().iterator().next();
+		tick(s, raid.sightTime());
 		tick(s, raid.arriveTime());
 		long sid = raid.settlementId();
 		stock(s, raid, Map.of("minecraft:wheat", 10, "minecraft:stone", 5));
@@ -171,6 +188,7 @@ class RaidsTest {
 		SimState s = world(3);
 		tick(s, Fixtures.day(18));
 		Raid raid = s.raids().iterator().next();
+		tick(s, raid.sightTime());
 		tick(s, raid.arriveTime());
 		long sid = raid.settlementId();
 		stock(s, raid, Map.of("minecraft:wheat", 11, "minecraft:stone", 8));

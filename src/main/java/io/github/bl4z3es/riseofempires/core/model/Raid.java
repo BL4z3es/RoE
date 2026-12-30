@@ -13,5 +13,6 @@ import io.github.bl4z3es.riseofempires.core.ledger.Place;
 public record Raid(long id, long settlementId, int size, long plannedEventId, Place origin,
 		long sightTime, long arriveTime, RaidStage stage, int raidersLeft) {
 	public Raid withStage(RaidStage s) { return new Raid(id, settlementId, size, plannedEventId, origin, sightTime, arriveTime, s, raidersLeft); }
+	public Raid withArriveTime(long t) { return new Raid(id, settlementId, size, plannedEventId, origin, sightTime, t, stage, raidersLeft); }
 	public Raid withRaidersLeft(int n) { return new Raid(id, settlementId, size, plannedEventId, origin, sightTime, arriveTime, stage, n); }
 }

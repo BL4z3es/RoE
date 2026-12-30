@@ -27,7 +27,6 @@ public final class CharterItem {
 		Item.Properties props = new Item.Properties()
 				.stacksTo(1)
 				.rarity(Rarity.RARE)
-				.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
 				.component(DataComponents.LORE, new ItemLore(List.of(Component.translatable("item.riseofempires.charter.lore"))));
 		ITEM = Registry.register(BuiltInRegistries.ITEM, KEY, new Item(props.setId(KEY)));
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> output.accept(ITEM));

@@ -26,6 +26,7 @@ public final class EventTypes {
 	public static final String CHARACTER_DIED = "character_died";
 	public static final String CHARACTER_LEFT = "character_left";
 	public static final String BLUEPRINT_PLACED = "blueprint_placed";
+	public static final String BLUEPRINT_WITHDRAWN = "blueprint_withdrawn";
 	public static final String BLOCK_BUILT = "block_built";
 	public static final String BLUEPRINT_COMPLETED = "blueprint_completed";
 	public static final String LEDGER_WORK = "ledger_work";

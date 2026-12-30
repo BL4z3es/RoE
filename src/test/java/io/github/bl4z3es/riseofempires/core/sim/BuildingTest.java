@@ -87,4 +87,49 @@ class BuildingTest {
 		assertTrue(Building.blocksBuilt(s, 1, 5, 7, 30, BPS).isEmpty());
 		assertEquals(site.total(), s.buildSite(1).orElseThrow().placed());
 	}
+
+	@Test
+	void anUnfinishedPlanCanBeTakenBack() {
+		SimState s = camp();
+		Event first = Building.placeBlueprint(s, 1, FARM, new Place("overworld", 10, 64, 10), 0, "p1", 10);
+		Building.placeBlueprint(s, 1, BUNK, new Place("overworld", 30, 64, 10), 0, "p1", 11);
+		Building.blocksBuilt(s, 1, 1, 7, 20, BPS);
+		assertTrue(Building.unfinishedAt(s, 1, FARM, new Place("overworld", 13, 64, 10)).isEmpty(), "outside the ground plan");
+		assertTrue(Building.unfinishedAt(s, 1, BUNK, new Place("overworld", 11, 64, 10)).isEmpty(), "another building's plan");
+		BuildSite site = Building.unfinishedAt(s, 1, FARM, new Place("overworld", 11, 64, 10)).orElseThrow();
+		Event back = Building.withdraw(s, site.id(), "p1", 30).orElseThrow();
+		assertEquals(EventTypes.BLUEPRINT_WITHDRAWN, back.type());
+		assertEquals(List.of(first.id()), back.causes());
+		assertEquals(BUNK.id(), Building.activeSite(s, 1).orElseThrow().blueprintId(), "the builders go on to the next plan");
+		assertTrue(Building.withdraw(s, site.id(), "p1", 31).isEmpty(), "only once");
+	}
+
+	@Test
+	void aFinishedBuildingCannotBeTakenBack() {
+		SimState s = camp();
+		Building.placeBlueprint(s, 1, FARM, new Place("overworld", 10, 64, 10), 0, "p1", 10);
+		Building.blocksBuilt(s, 1, 3, 7, 20, BPS);
+		assertTrue(Building.withdraw(s, 1, "p1", 30).isEmpty());
+		assertEquals(2, s.farm(1).size());
+	}
+
+	@Test
+	void materialsAreCountedMostNeededFirst() {
+		assertEquals(Map.of("minecraft:wheat_seeds", 2), FARM.materials());
+		Blueprint mixed = new Blueprint("m", "M", List.of(
+				new BlueprintBlock(0, 0, 0, "a", "x:few"), new BlueprintBlock(1, 0, 0, "b", "x:many"), new BlueprintBlock(2, 0, 0, "b", "x:many")));
+		assertEquals(List.of("x:many", "x:few"), List.copyOf(mixed.materials().keySet()));
+	}
+
+	@Test
+	void footingsAreTheLowestBlocksAndNotTheEaves() {
+		BlueprintBlock floor = new BlueprintBlock(0, 0, 0, "minecraft:cobblestone", "");
+		BlueprintBlock wall = new BlueprintBlock(0, 1, 0, "minecraft:oak_planks", "");
+		BlueprintBlock fence = new BlueprintBlock(1, 1, 0, "minecraft:oak_fence", "");
+		BlueprintBlock air = new BlueprintBlock(2, 1, 0, "minecraft:air", "");
+		BlueprintBlock eave = new BlueprintBlock(2, 4, 0, "minecraft:oak_stairs", "");
+		Blueprint bp = new Blueprint("b", "B", List.of(air, floor, wall, fence, eave));
+		assertTrue(bp.isFooting(floor) && bp.isFooting(fence));
+		assertFalse(bp.isFooting(wall) || bp.isFooting(air) || bp.isFooting(eave));
+	}
 }

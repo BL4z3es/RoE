@@ -29,6 +29,7 @@
 			"io.github.bl4z3es.riseofempires.gametest.client.HollowRuinClientGameTest",
 			"io.github.bl4z3es.riseofempires.gametest.client.ReviewScreenshotsClientGameTest",
 			"io.github.bl4z3es.riseofempires.gametest.client.NothingPopsInClientGameTest",
+			"io.github.bl4z3es.riseofempires.gametest.client.ShortHorizonClientGameTest",
 			"io.github.bl4z3es.riseofempires.gametest.client.ClientSmokeGameTest",
 			"io.github.bl4z3es.riseofempires.gametest.client.FirstWinterClientGameTest"
 		]

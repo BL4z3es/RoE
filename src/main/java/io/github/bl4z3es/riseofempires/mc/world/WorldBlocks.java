@@ -3,10 +3,13 @@ package io.github.bl4z3es.riseofempires.mc.world;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.bl4z3es.riseofempires.RiseOfEmpires;
 import io.github.bl4z3es.riseofempires.core.Balance;
+import io.github.bl4z3es.riseofempires.mc.stockpile.StockpileBlocks;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,6 +28,27 @@ public final class WorldBlocks {
 		} catch (CommandSyntaxException e) {
 			RiseOfEmpires.LOGGER.warn("Unreadable block state '{}'", text);
 			return Blocks.AIR.defaultBlockState();
+		}
+	}
+
+	/** Deepest gap under a building that builders fill with earth. An engineering limit: past it, nobody could reach. */
+	private static final int MAX_EARTH_DEPTH = 8;
+
+	/**
+	 * Things a builder will not knock down: chests and anything else that holds goods or has a use of its own,
+	 * beds, and the Granary Seal. The ruler decides what happens to those.
+	 */
+	public static boolean leftForTheRuler(BlockState state) {
+		return state.hasBlockEntity() || state.is(BlockTags.BEDS) || state.is(StockpileBlocks.GRANARY_SEAL);
+	}
+
+	/** Packs earth under a building's lowest block where the ground falls away, so nothing stands on air. */
+	public static void packEarthUnder(ServerLevel level, BlockPos lowest) {
+		boolean open = !level.getBlockState(lowest).isSolidRender();
+		for (int d = 1; d <= MAX_EARTH_DEPTH; d++) {
+			BlockPos p = lowest.below(d);
+			if (!level.getBlockState(p).canBeReplaced()) return;
+			level.setBlock(p, (d == 1 && open ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState(), Block.UPDATE_ALL);
 		}
 	}
 

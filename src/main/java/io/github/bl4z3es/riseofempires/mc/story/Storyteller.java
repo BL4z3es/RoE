@@ -71,7 +71,7 @@ public final class Storyteller implements RoeServer.Module {
 			case EventTypes.RAID_SIGHTED -> {
 				Raid raid = raidOf(s, e).orElse(null);
 				if (raid == null) return;
-				long hours = Math.max(1, (raid.arriveTime() - e.time()) / GameTime.TICKS_PER_HOUR);
+				long hours = Math.max(1, (raid.arriveTime() - roe.now()) / GameTime.TICKS_PER_HOUR);
 				speak(roe, settlement, "story.raid_sighted", why, direction(settlement.centre(), raid.origin()), raid.size(), hours);
 				lightSmoke(roe, raid.origin());
 			}

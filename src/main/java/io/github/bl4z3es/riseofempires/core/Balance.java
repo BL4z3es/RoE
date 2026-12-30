@@ -122,6 +122,11 @@ public final class Balance {
 	public static final int RAID_SIGHT_DELAY_TICKS = 6000;
 	/** Ticks from the warning to the raiders reaching the camp. */
 	public static final int RAID_ARRIVAL_DELAY_TICKS = 24000;
+	/**
+	 * Fewest ticks between the warning a player actually gets and the raiders reaching the camp. The clock
+	 * can jump past the sighting (a night slept through); the raid then waits, so there is time to act. PROPOSED.
+	 */
+	public static final int RAID_MIN_WARNING_TICKS = 12000;
 	/** Blocks from the camp centre where raiders gather, beyond sight. */
 	public static final int RAID_ORIGIN_DISTANCE_BLOCKS = 112;
 	/** Share of the store's food a raid carries off if it is not stopped. */
