@@ -37,8 +37,9 @@ public final class Advice {
 		for (Raid raid : s.raids()) {
 			if (raid.settlementId() != sid) continue;
 			if (raid.stage() != RaidStage.SIGHTED && raid.stage() != RaidStage.ARRIVED) continue;
-			long hours = raid.stage() == RaidStage.ARRIVED ? 0 : Math.max(0, (raid.arriveTime() - now) / GameTime.TICKS_PER_HOUR);
+			long hours = Math.max(1, (raid.arriveTime() - now) / GameTime.TICKS_PER_HOUR);
 			long cause = Raids.latestFor(s, EventTypes.RAID_SIGHTED, Ref.raid(raid.id())).map(Event::id).orElse(raid.plannedEventId());
+			if (raid.stage() == RaidStage.ARRIVED) return Optional.of(new Line("advice.raid_here", List.of(Integer.toString(raid.raidersLeft())), cause));
 			return Optional.of(new Line("advice.raid", List.of(Integer.toString(raid.size()), Long.toString(hours)), cause));
 		}
 		if (st.granary() == null) return Optional.of(new Line("advice.granary", List.of(), founded));

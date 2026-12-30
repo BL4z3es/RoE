@@ -13,7 +13,7 @@
 	"story.why.left": "- %s left on day %s (#%s).",
 	"story.why.stolen": "- Raiders carried off food on day %s (#%s).",
 	"story.why.warned": "- On day %s you were told winter needed %s meals; the store held %s (#%s).",
-	"story.why.missed": "- Meals were missed %s times.",
+	"story.why.missed": "- Hungry meals: %s.",
 	"story.why.alive": "- %s of %s survivors saw the spring.",
 	"story.why.more": "Type /roe why %s to see everything that led here.",
 	"advice.raid": "Raiders are coming: %s of them, %s hours away. Stand between them and the store.",
@@ -27,5 +27,6 @@
 	"story.raid_found_nothing": "They broke in, but the store was empty. They took nothing.",
 	"condition.riseofempires.strained": "worn down",
 	"condition.riseofempires.weak": "weak",
-	"condition.riseofempires.ill": "ill"
+	"condition.riseofempires.ill": "ill",
+	"advice.raid_here": "The raiders are here, %s of them still standing. Keep them from the store."
 }

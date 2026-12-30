@@ -109,6 +109,29 @@ def checkCoreIsPure = tasks.register("checkCoreIsPure") {
 tasks.named("compileJava") { dependsOn checkCoreIsPure }
 tasks.named("compileTestJava") { dependsOn checkCoreIsPure }
 
+// lang/en_us.json is written by tools/merge_lang.py from lang-fragments/. A fix made only in the merged
+// file is lost the next time someone merges, so the two must agree.
+def checkLang = tasks.register("checkLang") {
+	group = "verification"
+	description = "Fails if lang/en_us.json and its fragments disagree."
+	def assets = layout.projectDirectory.dir("src/main/resources/assets/riseofempires")
+	def fragments = fileTree(assets.dir("lang-fragments")) { include "*.json" }
+	def merged = assets.file("lang/en_us.json").asFile
+	inputs.files(fragments, merged)
+	doLast {
+		def parser = new groovy.json.JsonSlurper()
+		def expected = [:]
+		fragments.each { expected.putAll(parser.parse(it)) }
+		def actual = parser.parse(merged)
+		def wrong = (expected.keySet() + actual.keySet()).findAll { expected[it] != actual[it] }.sort()
+		if (!wrong.isEmpty()) {
+			throw new GradleException("lang/en_us.json differs from lang-fragments/ in: " + wrong.join(", ")
+				+ "\nEdit the fragment, then run: python3 tools/merge_lang.py")
+		}
+	}
+}
+tasks.named("check") { dependsOn checkLang }
+
 processResources {
 	def version = project.version
 	inputs.property "version", version

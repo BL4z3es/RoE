@@ -97,7 +97,9 @@ class AdviceTest {
 		assertEquals("24", line.args().get(1));
 		assertEquals(EventTypes.RAID_SIGHTED, s.ledger().get(line.causeEventId()).orElseThrow().type());
 		Raids.update(s, raid.arriveTime());
-		assertEquals("0", Advice.next(s, sid, raid.arriveTime(), 0).orElseThrow().args().get(1));
+		Advice.Line here = Advice.next(s, sid, raid.arriveTime(), 0).orElseThrow();
+		assertEquals("advice.raid_here", here.key(), "nobody says they are still coming once they are here");
+		assertEquals(Integer.toString(raid.size()), here.args().get(0));
 	}
 
 	@Test
