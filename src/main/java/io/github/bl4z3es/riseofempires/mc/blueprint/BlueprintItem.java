@@ -40,7 +40,7 @@ public final class BlueprintItem extends Item {
 			return InteractionResult.SUCCESS_SERVER;
 		}
 		// The front of the building faces the player, so the plan opens toward the person who laid it out.
-		int rotation = context.getHorizontalDirection().getOpposite().get2DDataValue();
+		int rotation = BlueprintGeometry.rotationFor(context.getHorizontalDirection());
 		BlueprintPlacement.Result result = BlueprintPlacement.place(roe, level, context.getClickedPos(), player.getUUID().toString(), blueprintId, rotation);
 		switch (result.outcome()) {
 			case PLACED -> {

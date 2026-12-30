@@ -16,7 +16,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.ItemLore;
 
-/** The three starter blueprint items and their ghost outline. */
+/** The three starter blueprint items and the marker for the next block. */
 public final class BlueprintItems {
 	private BlueprintItems() {}
 

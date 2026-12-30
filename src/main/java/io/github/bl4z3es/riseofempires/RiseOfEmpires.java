@@ -23,6 +23,7 @@ public final class RiseOfEmpires implements ModInitializer {
 		io.github.bl4z3es.riseofempires.mc.stockpile.StockpileSync.register();
 		FarmSync.register();
 		io.github.bl4z3es.riseofempires.mc.blueprint.BlueprintItems.register();
+		io.github.bl4z3es.riseofempires.mc.blueprint.BlueprintSync.register();
 		io.github.bl4z3es.riseofempires.mc.opening.Opening.register();
 		CharacterBodies.register();
 		io.github.bl4z3es.riseofempires.mc.raid.RaidDirector.register();

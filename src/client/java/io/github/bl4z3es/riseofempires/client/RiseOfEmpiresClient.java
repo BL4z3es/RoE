@@ -9,5 +9,6 @@ public final class RiseOfEmpiresClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		CharacterRenderer.register();
 		io.github.bl4z3es.riseofempires.client.raid.RaiderRenderer.register();
+		io.github.bl4z3es.riseofempires.client.blueprint.BlueprintGhosts.register();
 	}
 }
