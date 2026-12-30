@@ -7,6 +7,7 @@ import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,8 +18,11 @@ public final class WorldBlocks {
 
 	private static final Rotation[] TURNS = {Rotation.NONE, Rotation.CLOCKWISE_90, Rotation.CLOCKWISE_180, Rotation.COUNTERCLOCKWISE_90};
 
-	/** Parses a block state such as {@code minecraft:oak_stairs[facing=north]}, turned clockwise. Air if unreadable. */
-	public static BlockState parse(ServerLevel level, String text, int quarterTurns) {
+	/**
+	 * Parses a block state such as {@code minecraft:oak_stairs[facing=north]}, turned clockwise. Air if unreadable.
+	 * Takes any level, because the client's ghost must read a block the same way the server does.
+	 */
+	public static BlockState parse(Level level, String text, int quarterTurns) {
 		try {
 			BlockState state = BlockStateParser.parseForBlock(level.registryAccess().lookupOrThrow(Registries.BLOCK), text, false).blockState();
 			return state.rotate(TURNS[Math.floorMod(quarterTurns, 4)]);

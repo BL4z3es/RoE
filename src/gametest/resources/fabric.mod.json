@@ -30,7 +30,8 @@
 			"io.github.bl4z3es.riseofempires.gametest.client.ReviewScreenshotsClientGameTest",
 			"io.github.bl4z3es.riseofempires.gametest.client.NothingPopsInClientGameTest",
 			"io.github.bl4z3es.riseofempires.gametest.client.ClientSmokeGameTest",
-			"io.github.bl4z3es.riseofempires.gametest.client.FirstWinterClientGameTest"
+			"io.github.bl4z3es.riseofempires.gametest.client.FirstWinterClientGameTest",
+			"io.github.bl4z3es.riseofempires.gametest.client.BlueprintGhostClientGameTest"
 		]
 	},
 	"depends": {

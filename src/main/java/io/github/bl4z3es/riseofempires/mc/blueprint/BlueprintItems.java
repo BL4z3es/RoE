@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 
-/** The three starter blueprint items and their ghost outline. */
+/** The three starter blueprint items and the marker for the next block. */
 public final class BlueprintItems {
 	private BlueprintItems() {}
 
