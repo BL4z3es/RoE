@@ -120,6 +120,17 @@ processResources {
 	exclude "assets/riseofempires/lang-fragments/**"
 }
 
+// One client test at a time: tools/client_gametest.sh -PclientTest=ReviewScreenshots
+// Without the property every client test in fabric.mod.json runs.
+tasks.named("processGametestResources") {
+	def only = providers.gradleProperty("clientTest").getOrElse("")
+	inputs.property "clientTest", only
+	filesMatching("fabric.mod.json") {
+		filter { line -> only.isEmpty() || !line.contains(".gametest.client.") || line.contains(only) ? line : "" }
+		filter { line -> only.isEmpty() || !line.contains(only) ? line : line.replaceFirst(/,\s*$/, "") }
+	}
+}
+
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = 25
 }

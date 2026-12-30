@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the real-client game tests (src/gametest/.../gametest/client) on a headless machine.
 # Needs Xvfb and Mesa's EGL (Debian/Ubuntu: xvfb libegl1 libgl1-mesa-dri) and JDK 25 on PATH.
+# One test only: tools/client_gametest.sh -PclientTest=ReviewScreenshots
 # Screenshots land in build/run/clientGameTest/screenshots/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
