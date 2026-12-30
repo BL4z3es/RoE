@@ -1,5 +1,6 @@
 package io.github.bl4z3es.riseofempires.mc.opening;
 
+import io.github.bl4z3es.riseofempires.mc.world.WorldBlocks;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -13,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -89,7 +91,9 @@ public final class FoundersTent {
 			BlockPos p = StructureBuilder.worldPos(site.origin(), b, site.turns());
 			BlockState s = StructureBuilder.state(level, b, site.turns());
 			if (b.isAir()) {
-				level.setBlock(p, s, Block.UPDATE_CLIENTS);
+				// Grass and flowers go; a torch or a sign was put there by the player, and stays.
+				BlockState there = level.getBlockState(p);
+				if (there.canBeReplaced() || there.getBlock() instanceof VegetationBlock) level.setBlock(p, s, Block.UPDATE_CLIENTS);
 			} else {
 				job.positions.add(p);
 				job.states.add(s);
@@ -150,7 +154,7 @@ public final class FoundersTent {
 				BlockPos ground = new BlockPos(c.getX(), h - 1, c.getZ());
 				BlockState g = level.getBlockState(ground);
 				if (!g.getFluidState().isEmpty() || g.is(BlockTags.LEAVES) || g.is(BlockTags.LOGS)
-						|| !g.isFaceSturdy(level, ground, Direction.UP)) {
+						|| WorldBlocks.leftForTheRuler(g) || !g.isFaceSturdy(level, ground, Direction.UP)) {
 					return Integer.MIN_VALUE;
 				}
 				min = Math.min(min, h);

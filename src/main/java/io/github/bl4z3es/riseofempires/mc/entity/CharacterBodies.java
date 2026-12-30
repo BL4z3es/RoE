@@ -182,9 +182,7 @@ public final class CharacterBodies implements RoeServer.Module {
 		int x = centre.getX() + (int) Math.round(Math.cos(angle) * distance);
 		int z = centre.getZ() + (int) Math.round(Math.sin(angle) * distance);
 		if (!level.isPositionEntityTicking(new BlockPos(x, centre.getY(), z))) return Optional.empty();
-		BlockPos spot = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
-		if (!level.getFluidState(spot).isEmpty() || !level.getFluidState(spot.below()).isEmpty()) return Optional.empty();
-		return hiddenFromEveryone(level, spot) ? Optional.of(spot) : Optional.empty();
+		return WorldBlocks.standingGround(level, x, z).filter(spot -> hiddenFromEveryone(level, spot));
 	}
 
 	private void arrive(RoeServer roe, SimState state, Settlement st, ServerLevel level, CharacterEntity body, long now) {

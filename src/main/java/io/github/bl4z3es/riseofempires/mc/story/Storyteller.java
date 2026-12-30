@@ -18,6 +18,7 @@ import io.github.bl4z3es.riseofempires.mc.RoeServer;
 import io.github.bl4z3es.riseofempires.mc.world.DeferredEdits;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -78,7 +79,9 @@ public final class Storyteller implements RoeServer.Module {
 			case EventTypes.RAID_ARRIVED -> speak(roe, settlement, "story.raid_arrived", why);
 			case EventTypes.RAID_ENDED -> {
 				String outcome = effect(e, "outcome").orElse("");
-				speak(roe, settlement, outcome.equals("plundered") ? "story.raid_plundered" : "story.raid_driven_off", why);
+				boolean stole = e.causes().stream().flatMap(id -> s.ledger().get(id).stream()).anyMatch(c -> c.type().equals(EventTypes.GOODS_STOLEN));
+				speak(roe, settlement, !outcome.equals("plundered") ? "story.raid_driven_off"
+						: stole ? "story.raid_plundered" : "story.raid_found_nothing", why);
 			}
 			case EventTypes.WINTER_WARNING -> {
 				int need = Integer.parseInt(effect(e, "food_needed").orElse("0")) / Balance.QUARTERS_PER_MEAL;
@@ -126,7 +129,9 @@ public final class Storyteller implements RoeServer.Module {
 		if (!changed && since < ADVICE_INTERVAL_TICKS) return;
 		lastAdvice.put(st.id(), key);
 		lastAdviceTime.put(st.id(), now);
-		speak(roe, st, line.get().key(), "", line.get().args().toArray());
+		Object[] args = line.get().args().toArray();
+		if (line.get().key().equals("advice.unwell")) args[1] = Component.translatable("condition.riseofempires." + args[1].toString().toLowerCase(Locale.ROOT));
+		speak(roe, st, line.get().key(), "", args);
 	}
 
 	/** A line spoken by the first living resident, to the founder if they are in or near the camp. */

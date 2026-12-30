@@ -23,5 +23,9 @@
 	"advice.builder": "The blueprint won't build itself. Ask one of us to build.",
 	"advice.bunkhouse": "We're sleeping on the ground. A bunkhouse would keep us on our feet.",
 	"advice.food": "We have %s meals put by. Winter will want %s. We need more in the store before the frost.",
-	"advice.unwell": "%s is %s. They need food and a bed."
+	"advice.unwell": "%s is %s. They need food and a bed.",
+	"story.raid_found_nothing": "They broke in, but the store was empty. They took nothing.",
+	"condition.riseofempires.strained": "worn down",
+	"condition.riseofempires.weak": "weak",
+	"condition.riseofempires.ill": "ill"
 }

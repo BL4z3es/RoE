@@ -74,4 +74,25 @@ public final class DeferredEditsGameTest {
 		for (int x = 0; x < 4; x++) helper.assertBlockPresent(Blocks.COBBLESTONE, new BlockPos(1 + x, 2, 1));
 		helper.succeed();
 	}
+
+	/** Rule E3: work done off-camera spares a chest and fills a slope, as a builder in view does. */
+	@GameTest
+	public void offCameraWorkSparesChestsAndFillsSlopes(GameTestHelper helper) {
+		RoeServer roe = RoeServer.get().orElseThrow();
+		var level = helper.getLevel();
+		BlockPos chest = helper.absolutePos(new BlockPos(1, 4, 1));
+		BlockPos footing = helper.absolutePos(new BlockPos(3, 4, 1));
+		level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+		level.setBlockAndUpdate(footing.below(3), Blocks.STONE.defaultBlockState());
+		for (int d = 0; d <= 2; d++) level.setBlockAndUpdate(footing.below(d), Blocks.AIR.defaultBlockState());
+		String dim = RoeServer.place(level, chest).dimension();
+		DeferredEdits.INSTANCE.add(new DeferredEdits.Edit(dim, chest.getX(), chest.getY(), chest.getZ(), "minecraft:cobblestone", 0));
+		DeferredEdits.INSTANCE.add(new DeferredEdits.Edit(dim, footing.getX(), footing.getY(), footing.getZ(), "minecraft:cobblestone", 0, true));
+		DeferredEdits.INSTANCE.tick(roe, roe.now());
+		helper.assertTrue(level.getBlockState(chest).is(Blocks.CHEST), "the chest was built over");
+		helper.assertTrue(level.getBlockState(footing).is(Blocks.COBBLESTONE), "the footing was not built");
+		for (int d = 1; d <= 2; d++) helper.assertTrue(level.getBlockState(footing.below(d)).is(Blocks.DIRT), "no earth " + d + " below the footing");
+		helper.assertTrue(level.getBlockState(footing.below(3)).is(Blocks.STONE), "the ground itself was changed");
+		helper.succeed();
+	}
 }

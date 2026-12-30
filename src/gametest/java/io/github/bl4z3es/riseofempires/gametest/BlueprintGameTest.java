@@ -119,6 +119,12 @@ public final class BlueprintGameTest {
 		// the stable
 		BlueprintPlacement.Result stable = BlueprintPlacement.place(roe, level, clicked.offset(-10, 0, 0), player, Blueprint.STABLE, 2);
 		helper.assertTrue(stable.outcome() == BlueprintPlacement.Outcome.PLACED, "stable was not placed");
+
+		// a misplaced plan: only its founder, on its ground, can take it back
+		helper.assertTrue(BlueprintPlacement.takeBack(roe, level, clicked, player, Blueprint.STABLE).isEmpty(), "taken back from outside its ground");
+		helper.assertTrue(BlueprintPlacement.takeBack(roe, level, clicked.offset(-10, 0, 0), UUID.randomUUID().toString(), Blueprint.STABLE).isEmpty(), "a stranger took it back");
+		helper.assertTrue(BlueprintPlacement.takeBack(roe, level, clicked.offset(-10, 0, 0), player, Blueprint.STABLE).isPresent(), "the plan was not taken back");
+		helper.assertTrue(Building.activeSite(s, sid).isEmpty(), "the withdrawn site still holds the builders");
 		helper.succeed();
 	}
 }

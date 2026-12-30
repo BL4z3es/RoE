@@ -265,7 +265,7 @@ public final class HollowRuin implements RoeServer.Module {
 		int x = origin.getX() + g.dx(), z = origin.getZ() + g.dz();
 		if (x >> 4 != chunk.getPos().x() || z >> 4 != chunk.getPos().z()) return;
 		int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15);
-		while (top > level.getMinY() && notGround(chunk.getBlockState(new BlockPos(x, top, z)))) top--;
+		while (top > level.getMinY() && !WorldBlocks.isGround(chunk.getBlockState(new BlockPos(x, top, z)))) top--;
 		BlockState surface = chunk.getBlockState(new BlockPos(x, top, z));
 		int want = Mth.clamp(top, origin.getY() + g.lo(), origin.getY() + g.hi());
 		for (int y = top; y < want; y++) chunk.setBlockState(new BlockPos(x, y, z), buried(surface), QUIET);
@@ -276,9 +276,7 @@ public final class HollowRuin implements RoeServer.Module {
 		chunk.setBlockState(new BlockPos(x, want, z), g.state().isEmpty() ? surface : WorldBlocks.parse(level, g.state(), 0), QUIET);
 	}
 
-	private static boolean notGround(BlockState s) { return s.canBeReplaced() || !s.isSolidRender() || s.is(BlockTags.LOGS); }
-
-	private static boolean standsOnGround(BlockState s) { return !s.isAir() && s.getFluidState().isEmpty() && notGround(s) && !s.is(BlockTags.LEAVES); }
+	private static boolean standsOnGround(BlockState s) { return !s.isAir() && s.getFluidState().isEmpty() && !WorldBlocks.isGround(s) && !s.is(BlockTags.LEAVES); }
 
 	/** Grass turns to dirt under other earth; sand and stone stay what they are. */
 	private static BlockState buried(BlockState surface) { return surface.is(BlockTags.DIRT) ? Blocks.DIRT.defaultBlockState() : surface; }

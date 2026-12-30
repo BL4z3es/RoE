@@ -7,9 +7,9 @@ import io.github.bl4z3es.riseofempires.core.ledger.Ref;
 import io.github.bl4z3es.riseofempires.core.model.SimState;
 import io.github.bl4z3es.riseofempires.mc.RoeServer;
 import io.github.bl4z3es.riseofempires.mc.world.WorldBlocks;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * The weak raiders who guard the Hollow Ruin (task M1-09, guards). They are placed once, from this
@@ -39,7 +39,14 @@ public final class RuinGuards implements RoeServer.Module {
 		for (int i = 0; i < Balance.RUIN_GUARDS; i++) {
 			int x = ruin.getX() + (i % 2 == 0 ? STAND_OFFSET : -STAND_OFFSET);
 			int z = ruin.getZ() + (i / 2) * 2;
-			BlockPos p = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+			// A tree may stand on that side: take the next clear ground along it, or the ruin's own floor.
+			BlockPos p = ruin.south(2);
+			for (int step = 0; step <= STAND_OFFSET; step++) {
+				Optional<BlockPos> ground = WorldBlocks.standingGround(level, x, z + step);
+				if (ground.isEmpty()) continue;
+				p = ground.get();
+				break;
+			}
 			RaiderEntity r = RaiderEntity.spawn(level, 0, p);
 			if (r == null) continue;
 			r.giveOrder(RaiderEntity.Order.GUARD, ruin);

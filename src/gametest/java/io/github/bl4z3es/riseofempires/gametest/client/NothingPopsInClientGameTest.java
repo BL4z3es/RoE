@@ -106,6 +106,11 @@ public class NothingPopsInClientGameTest implements FabricClientGameTest {
 			// Day 12: the raid is planned, then sighted; the raiders come in from their camp.
 			server.runCommand("time set " + (12 * GameTime.TICKS_PER_DAY + 1_000));
 			server.waitFor(s -> RoeServer.get().orElseThrow().state().raids().stream().anyMatch(r -> r.stage() != RaidStage.ENDED), 200);
+			// Go through the sighting: a warning the clock jumped over would hold the raid back.
+			long sighted = server.computeOnServer(s -> RoeServer.get().orElseThrow().state().raids().stream()
+					.filter(r -> r.stage() != RaidStage.ENDED).findFirst().orElseThrow().sightTime());
+			server.runCommand("time set " + sighted);
+			server.waitFor(s -> RoeServer.get().orElseThrow().state().raids().stream().anyMatch(r -> r.stage() == RaidStage.SIGHTED), 200);
 			// The warning comes a day ahead; the raiders set out so as to arrive on time. Skip to just before they set out.
 			long setsOut = server.computeOnServer(s -> {
 				var raid = RoeServer.get().orElseThrow().state().raids().stream().filter(r -> r.stage() != RaidStage.ENDED).findFirst().orElseThrow();

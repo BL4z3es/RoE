@@ -10,6 +10,7 @@ import io.github.bl4z3es.riseofempires.mc.RoeServer;
 import io.github.bl4z3es.riseofempires.mc.entity.CharacterBodies;
 import io.github.bl4z3es.riseofempires.mc.entity.CharacterEntity;
 import io.github.bl4z3es.riseofempires.mc.stockpile.GranaryStore;
+import io.github.bl4z3es.riseofempires.mc.world.WorldBlocks;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -23,7 +24,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * Gives a raid its bodies (embodied half of task M1-20). The core plans the raid and writes the warning
@@ -158,7 +158,7 @@ public final class RaidDirector implements RoeServer.Module {
 		for (int i = 0; i < raid.raidersLeft(); i++) {
 			int x = spot.getX() + (i % 3 - 1) * 2;
 			int z = spot.getZ() + (i / 3) * 2;
-			BlockPos p = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+			BlockPos p = WorldBlocks.standingGround(level, x, z).orElse(spot);
 			RaiderEntity r = RaiderEntity.spawn(level, raid.id(), p);
 			if (r != null) r.giveOrder(RaiderEntity.Order.ASSAULT, goal);
 		}

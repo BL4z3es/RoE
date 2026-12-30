@@ -4,6 +4,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.bl4z3es.riseofempires.RiseOfEmpires;
 import io.github.bl4z3es.riseofempires.core.Balance;
 import io.github.bl4z3es.riseofempires.mc.stockpile.StockpileBlocks;
+import java.util.Optional;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 /** Helpers for turning blueprint text into blocks, and for "can a player see this spot". */
 public final class WorldBlocks {
@@ -33,6 +35,22 @@ public final class WorldBlocks {
 			RiseOfEmpires.LOGGER.warn("Unreadable block state '{}'", text);
 			return Blocks.AIR.defaultBlockState();
 		}
+	}
+
+	/** True for the land itself: not a plant, a tree, a giant mushroom or anything else that stands on it. */
+	public static boolean isGround(BlockState s) {
+		return s.isSolidRender() && !s.canBeReplaced() && !s.is(BlockTags.LOGS) && !s.is(BlockTags.LEAVES)
+				&& !s.is(Blocks.RED_MUSHROOM_BLOCK) && !s.is(Blocks.BROWN_MUSHROOM_BLOCK) && !s.is(Blocks.MUSHROOM_STEM);
+	}
+
+	/** Where a body can stand on the land in this column. Empty under water, or where a trunk or a wall is in the way. */
+	public static Optional<BlockPos> standingGround(ServerLevel level, int x, int z) {
+		BlockPos p = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
+		while (p.getY() > level.getMinY() && !isGround(level.getBlockState(p.below()))) p = p.below();
+		boolean clear = level.getFluidState(p).isEmpty()
+				&& level.getBlockState(p).getCollisionShape(level, p).isEmpty()
+				&& level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty();
+		return clear ? Optional.of(p) : Optional.empty();
 	}
 
 	/** Deepest gap under a building that builders fill with earth. An engineering limit: past it, nobody could reach. */
