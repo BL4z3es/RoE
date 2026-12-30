@@ -18,12 +18,16 @@ import java.util.SplittableRandom;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -134,6 +138,7 @@ public final class HollowRuin implements RoeServer.Module {
 		for (Structure.Block b : s.blocks()) {
 			out.add(ChunkPos.containing(StructureBuilder.worldPos(origin, b, 0)));
 		}
+		for (Structure.Ground g : s.ground()) out.add(ChunkPos.containing(origin.offset(g.dx(), 0, g.dz())));
 		return out;
 	}
 
@@ -244,6 +249,7 @@ public final class HollowRuin implements RoeServer.Module {
 	public static void placePart(LevelChunk chunk, BlockPos origin, Structure ruin) {
 		ServerLevel level = (ServerLevel) chunk.getLevel();
 		ChunkPos cp = chunk.getPos();
+		for (Structure.Ground g : ruin.ground()) shapeGround(chunk, origin, g);
 		for (Structure.Block b : ruin.blocks()) {
 			BlockPos p = StructureBuilder.worldPos(origin, b, 0);
 			if (p.getX() >> 4 != cp.x() || p.getZ() >> 4 != cp.z() || p.getY() < level.getMinY() || p.getY() > level.getMaxY()) continue;
@@ -252,6 +258,30 @@ public final class HollowRuin implements RoeServer.Module {
 		// The chest is filled on a later tick (fillChestOnceLoaded): changing a container marks its chunk
 		// dirty, and asking for a chunk while it is still being generated deadlocks the server.
 	}
+
+	/** Cuts or fills one column so the land runs up to the ruin, in place of a pit dug into it or a gap below it. */
+	private static void shapeGround(LevelChunk chunk, BlockPos origin, Structure.Ground g) {
+		ServerLevel level = (ServerLevel) chunk.getLevel();
+		int x = origin.getX() + g.dx(), z = origin.getZ() + g.dz();
+		if (x >> 4 != chunk.getPos().x() || z >> 4 != chunk.getPos().z()) return;
+		int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15);
+		while (top > level.getMinY() && notGround(chunk.getBlockState(new BlockPos(x, top, z)))) top--;
+		BlockState surface = chunk.getBlockState(new BlockPos(x, top, z));
+		int want = Mth.clamp(top, origin.getY() + g.lo(), origin.getY() + g.hi());
+		for (int y = top; y < want; y++) chunk.setBlockState(new BlockPos(x, y, z), buried(surface), QUIET);
+		// Clears what was cut away, and any plant or trunk that stood on it.
+		for (int y = want + 1; y <= top || y < level.getMaxY() && standsOnGround(chunk.getBlockState(new BlockPos(x, y, z))); y++) {
+			chunk.setBlockState(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), QUIET);
+		}
+		chunk.setBlockState(new BlockPos(x, want, z), g.state().isEmpty() ? surface : WorldBlocks.parse(level, g.state(), 0), QUIET);
+	}
+
+	private static boolean notGround(BlockState s) { return s.canBeReplaced() || !s.isSolidRender() || s.is(BlockTags.LOGS); }
+
+	private static boolean standsOnGround(BlockState s) { return !s.isAir() && s.getFluidState().isEmpty() && notGround(s) && !s.is(BlockTags.LEAVES); }
+
+	/** Grass turns to dirt under other earth; sand and stone stay what they are. */
+	private static BlockState buried(BlockState surface) { return surface.is(BlockTags.DIRT) ? Blocks.DIRT.defaultBlockState() : surface; }
 
 	/** Fills the ruin's chest once its part is placed and its chunk is fully loaded. Once only. */
 	private static void fillChestOnceLoaded(SimState state, ServerLevel level, BlockPos origin, Structure ruin) {

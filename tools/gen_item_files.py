@@ -19,7 +19,7 @@ for name, ingredient in RECIPES.items():
 	write("assets/riseofempires/items/%s.json" % item,
 		{"model": {"type": "minecraft:model", "model": "riseofempires:item/" + item}})
 	write("assets/riseofempires/models/item/%s.json" % item,
-		{"parent": "minecraft:item/generated", "textures": {"layer0": "minecraft:item/paper"}})
+		{"parent": "minecraft:item/generated", "textures": {"layer0": "riseofempires:item/" + item}})
 	write("data/riseofempires/recipe/%s.json" % item,
 		{"type": "minecraft:crafting_shapeless", "category": "misc",
 			"ingredients": ["minecraft:paper", ingredient], "result": {"id": "riseofempires:" + item}})

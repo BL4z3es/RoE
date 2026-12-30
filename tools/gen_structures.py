@@ -5,7 +5,8 @@ Run from the repository root:  python3 tools/gen_structures.py
 
 Writes src/main/resources/data/riseofempires/structures/{hollow_ruin,founders_tent}.json.
 Format: {"name": ..., "blocks": [[dx, dy, dz, "blockstate"], ...]}. dy = 0 is the first air block
-above the ground; dy = -1 is the ground surface the structure replaces. +z is south. Output is
+above the ground; dy = -1 is the ground surface the structure replaces. An optional "ground" list says
+how the land meets the structure, column by column. +z is south. Output is
 deterministic (seeded), so rerunning gives identical files.
 """
 import json
@@ -22,6 +23,7 @@ class Grid:
 
 	def __init__(self):
 		self.cells = {}
+		self.ground = []  # [dx, dz, lo, hi, state]: the surface is cut or filled to lo..hi ("" keeps its own block)
 
 	def put(self, x, y, z, state, phase=SOLID):
 		self.cells[(x, y, z)] = (state, phase)
@@ -47,6 +49,9 @@ def write(name, display, grid):
 	with open(path, "w") as f:
 		f.write('{\n\t"name": %s,\n\t"blocks": [\n' % json.dumps(display))
 		f.write(",\n".join("\t\t" + json.dumps(b, separators=(",", ":")) for b in blocks))
+		if grid.ground:
+			f.write('\n\t],\n\t"ground": [\n')
+			f.write(",\n".join("\t\t" + json.dumps(g, separators=(",", ":")) for g in grid.ground))
 		f.write("\n\t]\n}\n")
 	print(path, len(blocks), "blocks")
 
@@ -77,15 +82,15 @@ def hollow_ruin():
 	g = Grid()
 	R = 5  # the walls stand on |x| == 5 or |z| == 5: an 11 x 11 footprint
 
-	# Clear the site: air from the floor line up, plus the approach.
+	# Clear the site: air from the floor line up. The ground around the walls is made level with the floor.
 	for x in range(-6, 7):
 		for z in range(-6, 7):
 			for y in range(0, 10):
 				g.put(x, y, z, "minecraft:air", AIR)
-	for x in range(-2, 3):
-		for z in range(7, 12):
-			for y in range(0, 4):
-				g.put(x, y, z, "minecraft:air", AIR)
+	for x in range(-6, 7):
+		for z in range(-6, 7):
+			if max(abs(x), abs(z)) == 6 and (x, z) not in ((0, 6), (-1, 6)):
+				g.ground.append([x, z, -1, -1, ""])
 
 	# Foundation: solid under the whole footprint, deeper under the walls so slopes do not leave gaps.
 	for x in range(-R, R + 1):
@@ -219,14 +224,20 @@ def hollow_ruin():
 	for (x, y, z, face) in vines:
 		g.put(x, y, z, "minecraft:vine[%s=true]" % face, ATTACHED)
 
-	# The approach: a worn cobble path from the doorway, with gaps.
+	# The approach: a worn cobble path from the doorway, with gaps. It follows the land, which is eased
+	# one block per step so the way in can be walked whatever the slope.
+	path = {}
 	x = 0
 	for z in range(6, 12):
 		x += rng.choice([-1, 0, 0, 1]) if z > 7 else 0
 		x = max(-2, min(2, x))
 		for dx in (-1, 0):
 			if rng.random() < 0.75:
-				g.put(x + dx, -1, z, pick(rng, [(0.45, "minecraft:cobblestone"), (0.3, "minecraft:mossy_cobblestone"), (0.25, "minecraft:gravel")]))
+				path[(x + dx, z)] = (pick(rng, [(0.45, "minecraft:cobblestone"), (0.3, "minecraft:mossy_cobblestone"), (0.25, "minecraft:gravel")]))
+	for px in range(-3, 4):
+		for pz in range(7, 12):
+			step = pz - 6 + max(0, abs(px) - 2)
+			g.ground.append([px, pz, -1 - step, -1 + step, path.get((px, pz), "")])
 	g.put(0, -1, 6, "minecraft:stone_bricks")
 	g.put(-1, -1, 6, "minecraft:cracked_stone_bricks")
 	return g

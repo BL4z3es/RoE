@@ -57,7 +57,7 @@ public final class ReviewScreenshotsClientGameTest implements FabricClientGameTe
 					StructureBuilder.placeAll(level, origin, st, 0);
 					List<BlockPos> placed = new ArrayList<>();
 					for (Structure.Block b : st.blocks()) if (!b.isAir()) placed.add(StructureBuilder.worldPos(origin, b, 0));
-					out.add(new ReviewCamera.Subject(name, placed));
+					out.add(new ReviewCamera.Subject(name, placed, true));
 					x += SPACING;
 				}
 				var blueprints = RoeServer.get().orElseThrow().content().blueprints();
@@ -83,6 +83,11 @@ public final class ReviewScreenshotsClientGameTest implements FabricClientGameTe
 				ReviewCamera.shoot(context, world, subject, +1, "a");
 				ReviewCamera.shoot(context, world, subject, -1, "b");
 				ReviewCamera.eyeLevel(context, world, subject);
+				if (subject.name().equals(Blueprint.BUNKHOUSE)) {
+					// Subjects stand SPACING apart from x = SPACING; the bunkhouse is the fourth.
+					BlockPos floor = server.computeOnServer(s -> ground(s.overworld(), SPACING * 4, 40).offset(0, 0, -40));
+					ReviewCamera.inside(context, world, "bunkhouse", floor.offset(-3, 0, 1), floor.offset(3, 1, 0));
+				}
 			}
 
 			// The mod's items, as the player sees them in the hotbar.

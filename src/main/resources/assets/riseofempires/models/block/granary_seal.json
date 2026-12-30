@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "riseofempires:block/granary_seal"
-  }
+	"parent": "minecraft:block/cube_bottom_top",
+	"textures": {
+		"side": "riseofempires:block/granary_seal",
+		"top": "riseofempires:block/granary_seal_top",
+		"bottom": "minecraft:block/oak_planks"
+	}
 }

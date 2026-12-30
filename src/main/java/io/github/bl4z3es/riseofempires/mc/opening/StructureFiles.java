@@ -29,7 +29,14 @@ public final class StructureFiles {
 				JsonArray a = b.getAsJsonArray();
 				blocks.add(new Structure.Block(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt(), a.get(3).getAsString()));
 			}
-			return Optional.of(new Structure(o.get("name").getAsString(), blocks));
+			List<Structure.Ground> ground = new ArrayList<>();
+			if (o.has("ground")) {
+				for (JsonElement g : o.getAsJsonArray("ground")) {
+					JsonArray a = g.getAsJsonArray();
+					ground.add(new Structure.Ground(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt(), a.get(3).getAsInt(), a.get(4).getAsString()));
+				}
+			}
+			return Optional.of(new Structure(o.get("name").getAsString(), blocks, ground));
 		} catch (Exception ex) {
 			RiseOfEmpires.LOGGER.error("Could not read structure {}", name, ex);
 			return Optional.empty();

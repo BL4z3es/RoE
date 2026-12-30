@@ -76,8 +76,8 @@ def farm():
 	for x in range(-3, 4):
 		for z in range(-3, 4):
 			if x == 0:
-				if z <= 1:
-					p.free(0, 0, z, "minecraft:water")
+				# a water channel, and a trodden path from the gate to it
+				p.free(0, 0, z, "minecraft:water" if z <= 1 else "minecraft:dirt_path")
 				continue
 			if (x, z) == (-3, 3):
 				continue  # the composter stands here
@@ -92,6 +92,11 @@ def farm():
 	for (x, z) in ((-4, -4), (4, -4), (-4, 4), (4, 4)):
 		p.put(x, 2, z, "minecraft:lantern[hanging=false]")
 	p.put(-3, 1, 3, "minecraft:composter[level=0]")
+	# a timber arch over the gate, so the way in can be seen from across the camp
+	for x in (-1, 1):
+		fence(p, x, 2, 4)
+		p.put(x, 3, 4, stair("minecraft:oak_stairs", "east" if x < 0 else "west"), "minecraft:oak_stairs")
+	p.put(0, 3, 4, "minecraft:oak_slab[type=top]", "minecraft:oak_slab")
 	return p.blocks(((-4, 4), (-4, 4)), 3)
 
 
@@ -107,6 +112,11 @@ TRIM = "minecraft:oak_stairs"
 
 def stair(block, facing, half="bottom"):
 	return block + "[facing=" + facing + ",half=" + half + ",shape=straight]"
+
+
+def trapdoor(side):
+	"""An oak trapdoor standing open, flat against the wall behind it. side: the way the wall looks out."""
+	return "minecraft:oak_trapdoor[facing=" + side + ",half=bottom,open=true,powered=false,waterlogged=false]"
 
 
 def gable(p, x0, x1, zc, half, eave_y, walls_z):
@@ -167,6 +177,15 @@ def stable():
 	for x in (-1, 1):
 		for z in (-2, -1):
 			fence(p, x, 1, z)
+	# posts under the front eave, and an open loft hatch in each gable
+	for x in (-3, 3):
+		for y in (2, 3):
+			fence(p, x, y, 2)
+	for x in (-3, 3):
+		p.free(x, 5, -1, "minecraft:air")
+		p.put(x, 6, -1, "minecraft:oak_log[axis=z]", "minecraft:oak_log")
+	for (x, side) in ((-4, "west"), (4, "east")):
+		p.put(x, 5, -1, trapdoor(side), "minecraft:oak_trapdoor")
 	p.put(-2, 1, -2, "minecraft:hay_block[axis=y]")
 	p.put(2, 1, -2, "minecraft:hay_block[axis=y]")
 	p.put(0, 1, -2, "minecraft:water_cauldron[level=3]", "minecraft:cauldron")
@@ -191,6 +210,8 @@ def bunkhouse():
 			edge = abs(x) == 4 or abs(z) == 3
 			p.put(x, 0, z, COBBLE if edge else PLANKS)
 	windows = {(-2, -3), (0, -3), (2, -3), (-4, 0), (4, 0), (-2, 3), (2, 3)}
+	# Posts break the long walls into bays, as a timber frame does.
+	posts = {(-1, 3), (1, 3), (-1, -3), (1, -3)}
 	for x in range(-4, 5):
 		for z in range(-3, 4):
 			if not (abs(x) == 4 or abs(z) == 3):
@@ -199,7 +220,7 @@ def bunkhouse():
 			for dy in (1, 2, 3, 4):
 				if (x, z) == (0, 3) and dy <= 2:
 					continue  # doorway
-				if corner:
+				if corner or ((x, z) in posts and dy < 4):
 					p.put(x, dy, z, LOG)
 				elif dy == 4:
 					beam = "minecraft:oak_log[axis=x]" if abs(z) == 3 else "minecraft:oak_log[axis=z]"
@@ -223,7 +244,35 @@ def bunkhouse():
 	p.put(0, 3, 0, "minecraft:lantern[hanging=true]")
 	# gable roof, ridge along the long side, eaves one block past the walls all round
 	gable(p, -4, 4, 0, 4, 4, walls_z=range(-3, 4))
-	return p.blocks(((-5, 5), (-4, 4)), 8)
+	# a small window high in each gable
+	for x in (-4, 4):
+		p.put(x, 6, 0, "minecraft:glass_pane[east=false,north=true,south=true,waterlogged=false,west=false]", "minecraft:glass_pane")
+	# The porch: the front slope carries on over the door, down to two posts, with a lantern under the eave.
+	for x in range(-2, 3):
+		trim = abs(x) == 2
+		p.put(x, 3, 5, stair(TRIM if trim else ROOF, "north"), TRIM if trim else ROOF)
+	for x in (-2, 2):
+		for y in (1, 2):
+			fence(p, x, y, 5)
+	for x in (-1, 0, 1):
+		for z in (4, 5):
+			p.put(x, 0, z, COBBLE)
+	p.put(1, 3, 4, "minecraft:lantern[hanging=true]")
+	# shutters, standing proud of the wall
+	for x in (-3, 3):
+		p.put(x, 2, 4, trapdoor("south"), "minecraft:oak_trapdoor")
+	# The hearth: a furnace in the east wall and a chimney outside it that clears the roof. The top is
+	# at dy 8, the highest a builder on the ground can reach.
+	p.put(4, 1, 2, "minecraft:furnace[facing=west,lit=false]")
+	p.put(4, 2, 2, COBBLE)
+	for y in range(0, 8):
+		p.put(5, y, 2, COBBLE)
+	p.put(5, 8, 2, "minecraft:cobblestone_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]", "minecraft:cobblestone_wall")
+	# a table and a seat by the fire, a barrel for the sleepers' things
+	p.put(-3, 1, 2, "minecraft:barrel[facing=up,open=false]")
+	p.put(-3, 1, 1, "minecraft:crafting_table")
+	p.put(3, 1, 1, stair("minecraft:oak_stairs", "north"), "minecraft:oak_stairs")
+	return p.blocks(((-5, 5), (-4, 5)), 8)
 
 
 def main():

@@ -2,7 +2,10 @@
 	"item.riseofempires.farm_blueprint": "Farm Blueprint",
 	"item.riseofempires.stable_blueprint": "Stable Blueprint",
 	"item.riseofempires.bunkhouse_blueprint": "Bunkhouse Blueprint",
-	"message.riseofempires.blueprint_placed": "The %s is laid out. Its builders will start at the marked block.",
+	"message.riseofempires.blueprint_placed": "The %1$s is laid out. Its builders will start at the marked block. They need: %2$s.",
 	"message.riseofempires.blueprint_outside_camp": "A blueprint can only be laid out inside your own camp.",
-	"message.riseofempires.blueprint_unknown": "Nobody can read this blueprint."
+	"message.riseofempires.blueprint_unknown": "Nobody can read this blueprint.",
+	"message.riseofempires.blueprint_taken_back": "You take back the plan for the %s. What was already built stays.",
+	"item.riseofempires.blueprint.lore.use": "Use on the ground inside your camp to lay it out.",
+	"item.riseofempires.blueprint.lore.take_back": "Sneak and use on an unfinished one to take it back."
 }

@@ -1,18 +1,15 @@
 #!/usr/bin/env python3
-"""Draw the five M1 textures as reviewable 16x16 pixel grids (Python stdlib only).
+"""Draw the M1 textures as reviewable 16x16 pixel grids (Python stdlib only).
 
-Hollowcrown style: worn parchment and old-empire stone brick; blue blueprint sheets
-with white line drawings. Every grid row must be exactly 16 characters.
+Everything comes out of a fallen medieval realm: the Charter and the building plans are parchment
+drawn on in ink, the Granary Seal is a timber bin with a carved wheat sheaf. Every grid row must be
+exactly 16 characters.
 
-  python3 tools/gen_textures.py            # write the five textures
+  python3 tools/gen_textures.py            # write the textures
   python3 tools/gen_textures.py --preview  # also write docs/review/m1-textures.png
 
-Outputs (five textures; the seal's item form uses its block model):
-  textures/item/charter.png
-  textures/block/granary_seal.png
-  textures/item/farm_blueprint.png
-  textures/item/stable_blueprint.png
-  textures/item/bunkhouse_blueprint.png
+Outputs: textures/item/{charter,farm_blueprint,stable_blueprint,bunkhouse_blueprint}.png and
+textures/block/{granary_seal,granary_seal_top}.png (the seal's item form uses its block model).
 """
 import argparse
 import os
@@ -26,161 +23,175 @@ ROOT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources",
         "assets", "riseofempires", "textures")
 PREVIEW = os.path.join(os.path.dirname(__file__), "..", "docs", "review", "m1-textures.png")
 
-# Palettes: 4-6 opaque colours per texture, plus transparency on items.
-PARCHMENT = {
-    'E': (0x6B, 0x4A, 0x2E, 0xFF),  # dark outline / rolled edges
-    'P': (0xE8, 0xD5, 0xA8, 0xFF),  # worn parchment
-    'p': (0xC9, 0xB0, 0x7E, 0xFF),  # parchment shade
+PALETTE = {
+    'E': (0x4A, 0x32, 0x1E, 0xFF),  # dark outline
+    'P': (0xEA, 0xD9, 0xAE, 0xFF),  # parchment
+    'p': (0xD3, 0xBC, 0x8A, 0xFF),  # parchment, worn
+    'd': (0xAE, 0x92, 0x60, 0xFF),  # the shadow under a rolled edge
     'L': (0x8A, 0x6A, 0x42, 0xFF),  # faded writing
-    'R': (0x8E, 0x1F, 0x24, 0xFF),  # dark red wax
-    'r': (0x5E, 0x12, 0x18, 0xFF),  # wax shadow
-    '.': (0, 0, 0, 0),
-}
-STONE = {
-    'M': (0x46, 0x41, 0x3D, 0xFF),  # mortar / outline
-    'S': (0x7A, 0x74, 0x6C, 0xFF),  # stone brick
-    'H': (0x8E, 0x88, 0x80, 0xFF),  # worn top edge
-    'D': (0x60, 0x5A, 0x54, 0xFF),  # shaded bottom edge
-    'W': (0xD8, 0xB8, 0x48, 0xFF),  # wheat sheaf, old gold
-    'w': (0xA0, 0x7C, 0x2C, 0xFF),  # carved shadow / stalk
-}
-BLUEPRINT = {
-    'E': (0x0A, 0x16, 0x30, 0xFF),  # dark outline
-    'B': (0x1D, 0x3A, 0x66, 0xFF),  # blueprint paper
-    'G': (0x2C, 0x4E, 0x7E, 0xFF),  # faint grid
-    'W': (0xF2, 0xF6, 0xFF, 0xFF),  # white drawing
+    'I': (0x3B, 0x2A, 0x20, 0xFF),  # ink
+    'R': (0xA8, 0x26, 0x2A, 0xFF),  # red wax, red roof
+    'r': (0x6E, 0x15, 0x1B, 0xFF),  # red, in shadow
+    'Y': (0xE0, 0xAE, 0x32, 0xFF),  # old gold, ripe wheat
+    'y': (0xA6, 0x74, 0x1E, 0xFF),  # gold, in shadow
+    'G': (0x5E, 0x7A, 0x2E, 0xFF),  # green stalk
+    'S': (0x6E, 0x74, 0x7C, 0xFF),  # iron
+    's': (0x48, 0x4C, 0x54, 0xFF),  # iron, in shadow
+    'F': (0x5B, 0x42, 0x26, 0xFF),  # timber frame
+    'f': (0x7A, 0x5C, 0x36, 0xFF),  # timber frame, lit edge
+    'B': (0xB4, 0x8E, 0x55, 0xFF),  # board
+    'b': (0x93, 0x70, 0x40, 0xFF),  # board seam
     '.': (0, 0, 0, 0),
 }
 
-# The Charter: a rolled parchment, faded lines of writing, dark red wax seal.
+# The Charter: a deed under a gold crown, with writing, a red wax seal and its ribbon.
 CHARTER = [
+    ".EEEEEEEEEEEEEE.",
+    "EpPPPPPPPPPPPPpE",
+    "EddddddddddddddE",
+    ".EPPPYPYYPYPPPE.",
+    ".EPPPYYYYYYPPPE.",
+    ".EPPPYyyyyYPPPE.",
+    ".EPPPPPPPPPPPPE.",
+    ".EPLLLLLLLLLLPE.",
+    ".EPPPPPPPPPPPPE.",
+    ".EPLLLLLLLPPPPE.",
+    ".EPPPPPPPPRRPPE.",
+    ".EPLLLLLPRRrRPE.",
+    ".EPPPPPPPRrrRPE.",
+    ".EpppppppPRRppE.",
+    ".EEEEEEEERERREE.",
+    ".........R..R...",
+]
+
+# A building plan: a sheet held open between two rolled edges. The drawing goes in the 12x8 middle.
+PLAN = [
     "................",
-    ".....EEEEEE.....",
-    "....EPPPPPPE....",
-    "...EPPPPPPPPE...",
-    "...EPPLLLLPPE...",
-    "...EPPPPPPPPE...",
-    "...EPPLLLLPPE...",
-    "...EPPPPPPPPE...",
-    "...EPPLLLLPPE...",
-    "...EPPPPPPPPE...",
-    "...EPPLLLLPPE...",
-    "...EPPPPPPRRE...",
-    "...EPPPPPPRrE...",
-    "...EPPPPPPRrE...",
-    "....EppppPRrE...",
-    ".....EEEEEEE....",
+    ".EEEEEEEEEEEEEE.",
+    "EpPPPPPPPPPPPPpE",
+    "EddddddddddddddE",
+    ".EPPPPPPPPPPPPE.",
+    ".EPPPPPPPPPPPPE.",
+    ".EPPPPPPPPPPPPE.",
+    ".EPPPPPPPPPPPPE.",
+    ".EPPPPPPPPPPPPE.",
+    ".EPPPPPPPPPPPPE.",
+    ".EPPPPPPPPPPPPE.",
+    ".EpppppppppppPE.",
+    "EpPPPPPPPPPPPPpE",
+    "EddddddddddddddE",
+    ".EEEEEEEEEEEEEE.",
+    "................",
 ]
 
-# Farm blueprint: three ploughed field rows over a faint survey grid.
+# Three ears of wheat standing in ploughed ground.
 FARM = [
-    "EEEEEEEEEEEEEEEE",
-    "EBBBBBBBBBBBBBBE",
-    "EBBGBBBGBBBGBBBE",
-    "EBBGBBBGBBBGBBBE",
-    "EBWWWWWWWWWWWWBE",
-    "EBBGBBBGBBBGBBBE",
-    "EBBGBBBGBBBGBBBE",
-    "EBWWWWWWWWWWWWBE",
-    "EBBGBBBGBBBGBBBE",
-    "EBBGBBBGBBBGBBBE",
-    "EBWWWWWWWWWWWWBE",
-    "EBBGBBBGBBBGBBBE",
-    "EBBGBBBGBBBGBBBE",
-    "EBBGBBBGBBBGBBBE",
-    "EBBBBBBBBBBBBBBE",
-    "EEEEEEEEEEEEEEEE",
+    "..Y...Y...Y.",
+    ".Y.Y.Y.Y.Y.Y",
+    ".yYy.yYy.yYy",
+    ".Y.Y.Y.Y.Y.Y",
+    ".yYy.yYy.yYy",
+    "..G...G...G.",
+    "IIIIIIIIIIII",
+    ".I.I.I.I.I.I",
 ]
 
-# Stable blueprint: a stall front with a rounded arch and a ground line.
+# A horseshoe.
 STABLE = [
-    "EEEEEEEEEEEEEEEE",
-    "EBBBBBBBBBBBBBBE",
-    "EBBBBBWWWWBBBBBE",
-    "EBBBWWBBBBWWBBBE",
-    "EBBBWBBBBBBWBBBE",
-    "EBBBWBBBBBBWBBBE",
-    "EBBBWBBBBBBWBBBE",
-    "EBBBWBBBBBBWBBBE",
-    "EBBBWBBBBBBWBBBE",
-    "EBBBWBBBBBBWBBBE",
-    "EBBWWWWWWWWWWBBE",
-    "EBBBBBBBBBBBBBBE",
-    "EBWWWWWWWWWWWWBE",
-    "EBBBBBBBBBBBBBBE",
-    "EBBBBBBBBBBBBBBE",
-    "EEEEEEEEEEEEEEEE",
+    "....SSSS....",
+    "..SSSSSSSS..",
+    "..SsS..SsS..",
+    ".SSS....SSS.",
+    ".SsS....SsS.",
+    ".SSS....SSS.",
+    "..SsS..SsS..",
+    "..sss..sss..",
 ]
 
-# Bunkhouse blueprint: a cabin with a pitched roof and a door.
+# A cabin with a red roof, a chimney, a door and lit windows.
 BUNKHOUSE = [
-    "EEEEEEEEEEEEEEEE",
-    "EBBBBBBBBBBBBBBE",
-    "EBBBBBBWWBBBBBBE",
-    "EBBBBBWWWWBBBBBE",
-    "EBBBBWWBBWWBBBBE",
-    "EBBBWWBBBBWWBBBE",
-    "EBBWWWWWWWWWWBBE",
-    "EBBWBBBBBBBBWBBE",
-    "EBBWBBBBBBBBWBBE",
-    "EBBWBBBWWBBBWBBE",
-    "EBBWBBBWWBBBWBBE",
-    "EBBWBBBWWBBBWBBE",
-    "EBBWWWWWWWWWWBBE",
-    "EBBBBBBBBBBBBBBE",
-    "EBBBBBBBBBBBBBBE",
-    "EEEEEEEEEEEEEEEE",
+    ".....RR..II.",
+    "...RRRRRRII.",
+    ".RRRRRRRRRR.",
+    ".rrrrrrrrrr.",
+    "..I......I..",
+    "..I.YIIY.I..",
+    "..I..II..I..",
+    "..IIIIIIII..",
 ]
 
-# Granary Seal: stone-brick courses, then the carved wheat sheaf stamped on top.
-BRICK_MORTAR_ROWS = (0, 4, 8, 12, 15)
-# A wheat sheaf: grain pairs either side of a two-pixel stalk, tied at the base.
-WHEAT = {
-    3: {6: 'W', 9: 'W'},
-    4: {5: 'W', 6: 'w', 7: 'W', 8: 'W', 9: 'w', 10: 'W'},
-    5: {6: 'W', 7: 'w', 8: 'w', 9: 'W'},
-    6: {5: 'W', 6: 'w', 7: 'W', 8: 'W', 9: 'w', 10: 'W'},
-    7: {6: 'W', 7: 'w', 8: 'w', 9: 'W'},
-    8: {7: 'W', 8: 'W'},
-    9: {7: 'w', 8: 'w'},
-    10: {7: 'w', 8: 'w'},
-    11: {7: 'w', 8: 'w'},
-    12: {6: 'w', 7: 'w', 8: 'w', 9: 'w'},
+# The wheat sheaf carved into each side of the Granary Seal, tied with a red band.
+SHEAF = {
+    2: ".......YY.......",
+    3: "....Y..YY..Y....",
+    4: "...YyY.yy.YyY...",
+    5: "...yYyYYYYyYy...",
+    6: "....YyYyyYyY....",
+    7: "....yYyYYyYy....",
+    8: ".....YyYYyY.....",
+    9: "......RRRR......",
+    10: "......rrrr......",
+    11: ".....yYyyYy.....",
+    12: "....yY.yy.Yy....",
+    13: "...yY..yy..Yy...",
 }
 
 
-def granary_grid():
+def plan(drawing):
+    """A building plan with this 12x8 drawing on it."""
+    rows = [list(r) for r in PLAN]
+    for y, line in enumerate(drawing):
+        assert len(line) == 12, f"drawing row is {len(line)} wide: {line!r}"
+        for x, ch in enumerate(line):
+            if ch != '.':
+                rows[4 + y][2 + x] = ch
+    return [''.join(r) for r in rows]
+
+
+def bin_side():
+    """The Granary Seal from the side: boards in a timber frame, with the sheaf carved on them."""
     rows = []
     for y in range(SIZE):
         row = []
         for x in range(SIZE):
-            if y in BRICK_MORTAR_ROWS or x in (0, SIZE - 1):
-                row.append('M')
-                continue
-            # Staggered vertical joints, one per brick course.
-            course = (y - 1) // 4
-            joint = 7 if course % 2 == 0 else 11
-            if x == joint:
-                row.append('M')
-            elif y % 4 == 1 or x == 1:
-                row.append('H')  # worn light on the top/left of each brick
-            elif y % 4 == 3 or x == SIZE - 2:
-                row.append('D')
+            edge = min(x, y, SIZE - 1 - x, SIZE - 1 - y)
+            if edge == 0:
+                row.append('F')
+            elif edge == 1:
+                row.append('f' if y == 1 or x == 1 else 'F')
             else:
-                row.append('S')
+                row.append('b' if y in (5, 9, 13) else 'B')
         rows.append(row)
-    for y, cells in WHEAT.items():
-        for x, ch in cells.items():
-            rows[y][x] = ch
+    for y, line in SHEAF.items():
+        for x, ch in enumerate(line):
+            if ch != '.':
+                rows[y][x] = ch
     return [''.join(r) for r in rows]
 
 
-def pixels(grid, palette):
+def bin_top():
+    """The Granary Seal from above: the frame, full of grain."""
+    rows = []
+    for y in range(SIZE):
+        row = []
+        for x in range(SIZE):
+            edge = min(x, y, SIZE - 1 - x, SIZE - 1 - y)
+            if edge <= 1:
+                row.append('F' if edge == 0 else 'f')
+            elif edge == 2 and (x == 2 or y == 2):
+                row.append('y')  # the frame's shadow on the grain
+            else:
+                row.append('y' if (x * 5 + y * 3) % 7 in (0, 3) else 'Y')
+        rows.append(row)
+    return [''.join(r) for r in rows]
+
+
+def pixels(grid):
     assert len(grid) == SIZE, f"grid has {len(grid)} rows"
     out = []
     for row in grid:
         assert len(row) == SIZE, f"row is {len(row)} wide: {row!r}"
-        out.append([palette[ch] for ch in row])
+        out.append([PALETTE[ch] for ch in row])
     return out
 
 
@@ -270,11 +281,12 @@ def main():
     args = parser.parse_args()
 
     textures = [
-        ('charter', 'item', pixels(CHARTER, PARCHMENT)),
-        ('granary_seal', 'block', pixels(granary_grid(), STONE)),
-        ('farm_blueprint', 'item', pixels(FARM, BLUEPRINT)),
-        ('stable_blueprint', 'item', pixels(STABLE, BLUEPRINT)),
-        ('bunkhouse_blueprint', 'item', pixels(BUNKHOUSE, BLUEPRINT)),
+        ('charter', 'item', pixels(CHARTER)),
+        ('granary_seal', 'block', pixels(bin_side())),
+        ('granary_seal_top', 'block', pixels(bin_top())),
+        ('farm_blueprint', 'item', pixels(plan(FARM))),
+        ('stable_blueprint', 'item', pixels(plan(STABLE))),
+        ('bunkhouse_blueprint', 'item', pixels(plan(BUNKHOUSE))),
     ]
     for name, kind, data in textures:
         folder = os.path.join(ROOT, kind)
