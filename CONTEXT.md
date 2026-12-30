@@ -122,7 +122,7 @@ World creation simulates about 200 years of history and places the results as re
 - Currency: Marks, minted from gold at a Mint. Barter always works.
 
 ### 3.5 Calendar, seasons, calamities
-- One season is 6 Minecraft days. One year is 24 days.
+- One season is 6 Minecraft days. `OWNER` One year is 24 days: four seasons.
 - Winter: no outdoor crop growth, food use +25%. Spring: growth ×1.25.
 - Calamities roll per realm and are announced a season ahead by omens. Candidates: drought, blight, plague, the Long Winter, flood, failed harvest, mine collapse.
 
@@ -225,7 +225,7 @@ Starting values. All `PROPOSED`, all untested. Each must exist as a named consta
 
 | Constant | Value | Used by |
 |---|---|---|
-| Season length | 6 in-game days | Calendar |
+| Season length (`OWNER`) | 6 in-game days | Calendar |
 | Year length | 24 in-game days | Calendar |
 | Winter food multiplier | 1.25 | Needs |
 | Spring growth multiplier | 1.25 | Farming |
@@ -280,3 +280,4 @@ Add a line whenever the owner decides something. Newest last.
 | 2026-11-21 | Test-only libraries are allowed: JUnit 5 only, never shipped in the jar. | Owner |
 | 2026-11-24 | Starter buildings need better roofs; the founder's tent is to be redesigned from reference tent builds, as it was too basic. | Owner |
 | 2026-12-30 | The look of the Hollow Ruin, the founder's tent, the three starter buildings and the item art is approved, as shown in `docs/review/`. | Owner |
+| 2026-12-30 | Seasons stay at 6 in-game days. Asked because Act I then ends after 8 hours of play at the earliest, against the 3 to 5 hours in the M1 goal. | Owner |
